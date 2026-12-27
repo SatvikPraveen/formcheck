@@ -5,3 +5,4 @@ public/mediapipe
 *.log
 .DS_Store
 test-results
+public/licenses

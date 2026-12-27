@@ -19,6 +19,9 @@
     "node": ">=20"
   },
   "license": "Apache-2.0",
+  "author": "Satvik Praveen",
+  "repository": { "type": "git", "url": "git+https://github.com/SatvikPraveen/formcheck.git" },
+  "homepage": "https://satvikpraveen.github.io/formcheck/",
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vitejs/plugin-basic-ssl": "^2.3.0",

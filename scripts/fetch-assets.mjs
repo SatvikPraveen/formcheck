@@ -1,7 +1,8 @@
-// Puts the two runtime assets under public/ so the app serves them from its
+// Puts the runtime assets under public/ so the app serves them from its
 // own origin and never contacts a third party while running:
 //   1. the MediaPipe WebAssembly runtime, copied from node_modules;
-//   2. the pose model, downloaded once and pinned by SHA-256.
+//   2. the pose model, downloaded once and pinned by SHA-256;
+//   3. the licence and notice texts of the app and of what it bundles.
 // A model whose hash differs is refused, never used.
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, writeFile, access } from 'node:fs/promises';
@@ -17,6 +18,18 @@ const MODEL = {
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 const exists = (p) => access(p).then(() => true, () => false);
+
+// Licence and notice texts travel with the app (Apache-2.0, section 4).
+await mkdir(join(root, 'public/licenses'), { recursive: true });
+for (const [from, to] of [
+  ['LICENSE', 'LICENSE.txt'],
+  ['NOTICE', 'NOTICE.txt'],
+  ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md'],
+  ['node_modules/@mediapipe/tasks-vision/LICENSE', 'mediapipe-LICENSE.txt'],
+  ['node_modules/@mediapipe/tasks-vision/NOTICE', 'mediapipe-NOTICE.txt'],
+]) {
+  await cp(join(root, from), join(root, 'public/licenses', to));
+}
 
 await mkdir(join(root, 'public/mediapipe'), { recursive: true });
 await cp(join(root, 'node_modules/@mediapipe/tasks-vision/wasm'), join(root, 'public/mediapipe/wasm'), { recursive: true });

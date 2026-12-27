@@ -1,5 +1,9 @@
 # FormCheck
 
+[![CI](https://github.com/SatvikPraveen/formcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/SatvikPraveen/formcheck/actions/workflows/ci.yml)
+[![Deploy](https://github.com/SatvikPraveen/formcheck/actions/workflows/deploy.yml/badge.svg)](https://github.com/SatvikPraveen/formcheck/actions/workflows/deploy.yml)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+
 Name an exercise, then point the camera at yourself, or upload a video or a
 picture. FormCheck counts the reps, tells you out loud what is wrong with each
 one (depth, posture, tempo) and prompts the breathing pattern, so you do not
@@ -7,8 +11,8 @@ have to look anything up between sets.
 
 **Everything is analysed on the device. No frame, picture or measurement is
 sent anywhere.** The pose model and its runtime are served from the app's own
-origin, and the page's Content Security Policy allows connections to that
-origin only.
+origin, and the app makes no connection to any other. See
+[Privacy](#privacy) for how that is enforced and how to check it.
 
 Live: **https://satvikpraveen.github.io/formcheck/** (open it on your phone; the camera works there because the page is served over HTTPS).
 
@@ -31,6 +35,30 @@ warning once; accept it.
 npm test             # rule tests on synthetic figures
 npm run build        # typecheck and production build in dist/
 ```
+
+## Privacy
+
+The app has no server side, no analytics and no remote assets. Two locks keep
+it that way:
+
+1. The page's Content Security Policy (`index.html`) allows connections to
+   its own origin only.
+2. `src/network-guard.ts` wraps `fetch`, `XMLHttpRequest`, `sendBeacon`,
+   `WebSocket` and `EventSource` and refuses any address on another origin
+   before the browser is asked.
+
+The second lock exists because of a specific case. The pose runtime, MediaPipe
+Tasks, contains a usage logger that posts performance metrics to
+`odml.pa.googleapis.com` every 60 seconds and has no option to turn it off
+(its NOTICE file says so). Both locks stop it. Checked by running the built
+app with a camera for 75 seconds in Firefox: the guard recorded one refused
+request to that host, and no request to another origin reached the network.
+The same check against a build with only the first lock showed the browser
+blocking the request under the policy.
+
+To check it yourself: open the browser's network panel, use the app for more
+than a minute, and look for any request that is not to the app's own address.
+`window.__formcheckRefused` in the console lists what the guard turned away.
 
 ## How it works
 
@@ -165,6 +193,11 @@ protocol, which is served openly.
 - **It cannot see grip, foot pressure, bar path or load.**
 - **Depth is estimated from one camera.** Stand 2 to 3 metres away with the
   phone upright and level, whole body in frame.
+- **One person, head in frame, within 4 metres.** Google's model card for the
+  pose model lists fitness and repetition counting and 3D pose measurements
+  among its intended uses, and lists as out of scope: several people in the
+  image, people further than about 4 metres from the camera, a head that is
+  not visible, and anything needing metrically accurate depth.
 - **It is not medical advice** and does not replace a coach, least of all
   under heavy load or with an injury.
 
@@ -186,4 +219,9 @@ lifters.
 
 ## Licence
 
-Apache-2.0. MediaPipe and the pose model are Apache-2.0 (Google).
+FormCheck is released under the [Apache License 2.0](LICENSE); see
+[NOTICE](NOTICE). The pose runtime (MediaPipe Tasks, Google) and the pose
+model (BlazePose GHUM 3D, Google) are also Apache-2.0. Every bundled
+component, its role and its licence are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the licence and notice
+texts are served with the app under `licenses/`.
