@@ -4,7 +4,7 @@ export default defineExercise({
   id: 'bench-press',
   order: 80,
   name: 'Bench press',
-  aliases: ['barbell bench press', 'chest press', 'flat bench', 'dumbbell bench press', 'bench'],
+  aliases: ['barbell bench press', 'chest press', 'flat bench', 'bench'],
   kind: 'reps',
   // Grip width and elbow angles are measured in 3D, so a diagonal camera is as good as any.
   views: ['oblique', 'front', 'side'],
@@ -12,11 +12,11 @@ export default defineExercise({
     'Phone raised above bench height, diagonally off the foot end, 2 to 3 metres away, so both arms are visible for the whole rep. From directly side-on the far arm is hidden and nothing is judged.',
   picture: 'The bottom of the press, bar at the chest, both arms visible.',
   howTo: [
-    'Lie with eyes under the bar, feet flat on the floor.',
+    'Lie with glutes and shoulder blades touching the bench, feet flat on the floor, the bar above the bottom of the neck.',
     'Pull the shoulder blades back and down and keep them there.',
-    'Grip the bar no wider than one and a half shoulder widths.',
-    'Lower the bar under control to the chest.',
-    'Press up until the arms are straight, both sides together.',
+    'Overhand grip, wider than shoulder width but no wider than one and a half shoulder widths, so the wrists stay over the elbows as the bar comes down.',
+    'Lower the bar under control to the middle of the chest.',
+    'Pause, then push back to the start, both arms together. Keep the head on the bench.',
   ],
   breathing: 'Breathe in as the bar comes down; breathe out as you press it up.',
   sources: [
@@ -25,6 +25,11 @@ export default defineExercise({
       citation:
         'Noteboom L, Belli I, Hoozemans MJM, Seth A, Veeger HEJ, Van Der Helm FCT. Effects of bench press technique variations on musculoskeletal shoulder loads and potential injury risk. Frontiers in Physiology 15:1393235, 2024.',
       url: 'https://doi.org/10.3389/fphys.2024.1393235',
+    },
+    {
+      id: 'sussex',
+      citation: 'University of Sussex Sport. Level Six: Barbell Bench Press Variations (teaching points and faults to look out for).',
+      url: 'https://www.sussex.ac.uk/sport/documents/barbell-bench-press.pdf',
     },
   ],
   sourceNotes: {
@@ -50,6 +55,7 @@ export default defineExercise({
     elbow: (f.elbow.left + f.elbow.right) / 2,
     gripWidth: f.gripWidth,
     elbowDifference: Math.abs(f.elbow.left - f.elbow.right),
+    forearmLean: Math.max(f.forearmLean.left, f.forearmLean.right),
   }),
   checks: [
     {
@@ -61,21 +67,31 @@ export default defineExercise({
     },
     {
       id: 'uneven',
+      source: 'sussex',
       cue: 'Press both arms together. One side is lagging.',
-      why: 'The two elbows differed by more than 25 degrees during the rep, so the bar was tilted.',
+      why: 'Listed fault: range of movement in one arm different to the other. Your elbows differed by more than 25 degrees during the rep, so the bar was tilted.',
       still: false,
       test: (s) => (s.m['elbowDifference']?.max ?? 0) > 25,
     },
     {
+      id: 'wrists',
+      source: 'sussex',
+      cue: 'Keep your wrists over your elbows. Adjust your grip.',
+      why: 'The grip is set "so when lowering the bar the wrists and elbows are aligned". A forearm tilted more than 25 degrees from vertical during the rep.',
+      test: (s) => (s.m['forearmLean']?.max ?? 0) > 25,
+    },
+    {
       id: 'depth',
+      source: 'sussex',
       cue: 'Lower the bar all the way to your chest.',
-      why: 'The elbows did not bend past 100 degrees, so the rep covered only part of the range.',
+      why: 'The bar is lowered under control to the middle of the chest. Your elbows did not bend past 100 degrees.',
       test: (s) => (s.m['elbow']?.min ?? 0) > 100,
     },
     {
       id: 'lockout',
+      source: 'sussex',
       cue: 'Finish each rep with straight arms.',
-      why: 'The elbows were bent more than 25 degrees at the top.',
+      why: 'Each rep is pushed "back to the start position". Your elbows were bent more than 25 degrees at the top.',
       still: false,
       test: (s) => s.rest < 155,
     },

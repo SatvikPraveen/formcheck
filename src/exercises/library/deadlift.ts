@@ -1,7 +1,5 @@
 import { defineExercise } from '../define';
-
-/** Knees count as straightened past this angle. */
-const KNEES_STRAIGHT = 160;
+import { floorPullMetrics, hipsLow, hipsShoot, leanBack, lockout } from '../shared/deadlift';
 
 export default defineExercise({
   id: 'deadlift',
@@ -53,27 +51,12 @@ export default defineExercise({
   exit: 85,
   effort: 'out',
   minLoweringMs: 0, // lowering a deadlift quickly is normal practice; not judged
-  metrics: (f) => {
-    const knee = f.knee[f.near];
-    return {
-      hip: f.hip[f.near],
-      knee,
-      thigh: f.thigh[f.near],
-      lean: f.torsoLeanSigned,
-      // How far the torso is still bent over once the knees have straightened; zero until they have.
-      bowedOnStraightLegs: knee > KNEES_STRAIGHT ? f.torsoLean : 0,
-      barAhead: f.wristAheadOfMidfoot,
-      shoulderAheadOfBar: f.shoulderAheadOfWrist,
-    };
-  },
+  metrics: floorPullMetrics,
   checks: [
-    {
-      id: 'hips-low',
+    hipsLow({
       source: 'sussex',
-      cue: 'Start with your hips higher than your knees.',
       why: 'The set-up is hips higher than knees. Yours started level with or below the knees, which turns the pull into a squat and pushes the bar forward around the knees.',
-      test: (s) => (s.start['thigh'] ?? s.m['thigh']?.min ?? 90) <= 0,
-    },
+    }),
     {
       id: 'shoulders-behind',
       source: 'sussex',
@@ -81,35 +64,21 @@ export default defineExercise({
       why: 'The set-up is shoulders directly above the bar. Yours started more than a quarter of a shin length behind the hands.',
       test: (s) => (s.start['shoulderAheadOfBar'] ?? s.m['shoulderAheadOfBar']?.min ?? 0) < -0.25,
     },
-    {
-      id: 'hips-shoot',
+    hipsShoot({
       source: 'sussex',
-      cue: 'Hips and shoulders rise together. Do not straighten the legs first.',
       why: 'Listed fault: the legs fully extending with the back still close to parallel with the ground. Your knees were straight while the torso was still bent over more than 50 degrees, which leaves the back to lift the load alone.',
-      still: false,
-      test: (s) => (s.m['bowedOnStraightLegs']?.max ?? 0) > 50,
-    },
+    }),
     {
       id: 'bar-away',
       source: 'lee2024',
       cue: 'Keep the bar close. Drag it up your legs.',
-      why: 'The bar should stay over the middle of the foot and close to the body throughout. Your hands travelled more than a third of a shin length ahead of mid-foot, which lengthens the lever on the lower back.',
-      test: (s) => (s.m['barAhead']?.max ?? 0) > 0.35,
+      why: 'The bar should stay close to the body throughout. Your hands travelled more than 0.4 of a shin length in front of the leg, which lengthens the lever on the lower back.',
+      test: (s) => (s.m['barOffLeg']?.max ?? 0) > 0.4,
     },
-    {
-      id: 'lockout',
+    lockout({
       source: 'sussex',
-      cue: 'Stand all the way up. Lock your knees and hips.',
       why: 'The lift finishes with the hips forward and the knees and hips locked. Yours stopped short of 160 degrees at the hip or the knee.',
-      still: false,
-      test: (s) => (s.m['hip']?.max ?? 180) < 160 || (s.m['knee']?.max ?? 180) < 160,
-    },
-    {
-      id: 'lean-back',
-      cue: 'Finish tall. Do not lean back at the top.',
-      why: 'The torso went more than 10 degrees behind vertical at the top. Standing straight completes the lift; leaning back only loads the lower spine.',
-      still: false,
-      test: (s) => (s.m['lean']?.min ?? 0) < -10,
-    },
+    }),
+    leanBack(),
   ],
 });

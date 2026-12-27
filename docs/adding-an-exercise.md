@@ -76,7 +76,8 @@ export default defineExercise({
 Metrics are built from `Features` (`src/pose/features.ts`): joint angles
 (`knee`, `hip`, `elbow`, `shoulder`), `torsoLean` and `torsoLeanSigned`,
 `shin`, `thigh`, `hipSag`, `kneeOverAnkle`, `elbowOverShoulder`,
-`wristAheadOfMidfoot`, `shoulderAheadOfWrist`, `gripWidth`. If a rule needs a
+`wristAheadOfLeg`, `shoulderAheadOfWrist`, `kneePastToe`, `forearmLean`,
+`hipBelowShoulderKnee`, `gripWidth`. If a rule needs a
 measurement that is not there, add it to `computeFeatures` with a unit test.
 
 ## Rules for rules

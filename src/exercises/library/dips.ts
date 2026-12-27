@@ -1,0 +1,63 @@
+import { defineExercise } from '../define';
+
+export default defineExercise({
+  id: 'dips',
+  order: 110,
+  name: 'Dips',
+  aliases: ['triceps dips', 'parallel bar dips', 'assisted dips', 'chest dips', 'dip'],
+  kind: 'reps',
+  views: ['side'],
+  camera: 'Phone at chest height, side-on, 2 to 3 metres away, head to knees in frame.',
+  picture: 'The bottom of the dip, taken from the side.',
+  howTo: [
+    'Grasp the handles and support yourself with straight arms (on an assisted machine, both knees on the pad).',
+    'Keep the core engaged and the spine straight.',
+    'Lower under control until the upper arms are parallel to the floor.',
+    'Push back up to the start, extending the arms.',
+    'Do not bring the knees to the chest to help.',
+  ],
+  breathing: 'Breathe in on the way down; breathe out as you push up.',
+  sources: [
+    {
+      id: 'sussex',
+      citation: 'University of Sussex Sport. Dips (Assisted) (teaching points and faults to look out for).',
+      url: 'https://www.sussex.ac.uk/sport/documents/dips-assisted.pdf',
+    },
+  ],
+  sourceNotes: { sussex: 'The how-to steps above are its teaching points.' },
+  cannotSee: ['Shifting to the left or right: that needs a camera facing you.', 'Spinal alignment and the shoulders rolling forward.'],
+  required: ['shoulder', 'elbow', 'wrist', 'hip', 'knee'],
+  ready: { test: (f) => f.torsoLean < 50, message: 'Support yourself upright on the bars, side-on to the camera.' },
+  signal: (f) => f.elbow[f.near],
+  rest: 'high',
+  enter: 140,
+  exit: 150,
+  effort: 'back',
+  minLoweringMs: 600,
+  metrics: (f) => ({ elbow: f.elbow[f.near], upperArm: f.upperArm[f.near], hip: f.hip[f.near] }),
+  checks: [
+    {
+      id: 'knees-up',
+      source: 'sussex',
+      cue: 'Do not tuck your knees up. Push through your arms.',
+      why: 'Listed fault: bringing the knees to the chest rather than pushing up through the arms. Your hips closed past 120 degrees during the rep.',
+      still: false,
+      test: (s) => (s.m['hip']?.min ?? 180) < 120,
+    },
+    {
+      id: 'depth',
+      source: 'sussex',
+      cue: 'Lower until your upper arms are parallel to the floor.',
+      why: 'The descent ends when the upper arms are parallel to the floor. Yours stayed more than 20 degrees above that.',
+      test: (s) => (s.m['upperArm']?.min ?? 0) > 20,
+    },
+    {
+      id: 'lockout',
+      source: 'sussex',
+      cue: 'Finish each rep with straight arms.',
+      why: 'Each rep returns to the start, "extending the arms". Your elbows were bent more than 25 degrees at the top.',
+      still: false,
+      test: (s) => s.rest < 155,
+    },
+  ],
+});

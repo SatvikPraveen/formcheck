@@ -20,6 +20,8 @@ export interface BuildOpts {
   kneeHalf?: number;
   /** Visibility to give the named joints. */
   hide?: readonly (keyof Joints)[];
+  /** Different joints for the far (right) side of the body; by default both sides are alike. */
+  right?: Partial<Joints>;
 }
 
 /** Places a sagittal-plane figure in 3D, both sides alike, seen side-on or rotated to face the camera. */
@@ -36,14 +38,17 @@ export function build(j: Joints, o: BuildOpts = {}): Pt[] {
   // Feet point the way the figure faces (+x), and the head sits ahead of the shoulders.
   const footV = o.hide?.includes('ankle') ? 0.1 : 1;
   put(LM.lHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, -half.ankle, footV);
-  put(LM.rHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, half.ankle, footV);
+  // A far-side ankle given separately is a trailing foot resting laces-down: its toes point backwards.
+  const rAnkle = o.right?.ankle ?? j.ankle;
+  const rToe = o.right?.ankle ? -0.2 : 0.2;
+  put(LM.rHeel, { x: rAnkle.x - 0.05, y: rAnkle.y }, half.ankle, footV);
   put(LM.lFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, -half.ankle, footV);
-  put(LM.rFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, half.ankle, footV);
+  put(LM.rFoot, { x: rAnkle.x + rToe, y: rAnkle.y }, half.ankle, footV);
   put(LM.nose, { x: j.shoulder.x + 0.08, y: j.shoulder.y - 0.2 }, 0, 1);
   for (const key of Object.keys(ids) as (keyof Joints)[]) {
     const hidden = o.hide?.includes(key) ?? false;
     put(ids[key][0], j[key], -half[key], hidden ? 0.1 : 1);
-    put(ids[key][1], j[key], half[key], hidden ? 0.1 : 0.9);
+    put(ids[key][1], o.right?.[key] ?? j[key], half[key], hidden ? 0.1 : 0.9);
   }
   return pose;
 }
@@ -92,22 +97,34 @@ export function prone(elbowAngle: number, sag = 0): Joints {
  * A lifter lying on a bench, head towards +x, holding a bar of fixed width, built directly in 3D.
  * `elbow` is the elbow angle; `gripHalf` is half the distance between the hands in metres (shoulders
  * are 0.40 m apart, so 0.26 is a 1.3 shoulder-width grip); `lag` bends the right elbow further.
+ * With `tucked` (the default) the elbows travel towards the feet as they bend, which keeps each wrist
+ * directly above its elbow, as a lifter does. Without it the arms stay in the plane across the bench,
+ * so the forearms tilt inwards: the fault of wrists not stacked over elbows.
  */
-export function supine(elbow: number, gripHalf = 0.26, lag = 0): Pt[] {
+export function supine(elbow: number, gripHalf = 0.26, lag = 0, tucked = true): Pt[] {
   const pose: Pt[] = Array.from({ length: LM_COUNT }, () => ({ x: 0, y: 0, z: 0, v: 1 }));
   const set = (i: number, x: number, y: number, z: number): void => void (pose[i] = { x, y, z, v: 1 });
-  const UPPER = 0.3, FORE = 0.28, HALF_SHOULDER = 0.2, BENCH = -0.45;
+  const UPPER = 0.3, FORE = 0.28, HALF_SHOULDER = 0.2, BENCH = -0.45, SX = 0.5;
   const side = (s: -1 | 1, ids: readonly number[], angle: number): void => {
     const [sh, el, wr, hip, knee, ankle, heel, toe] = ids as [number, number, number, number, number, number, number, number];
-    // Two-link arm in the plane across the bench: the hand is on the bar, the elbow bends outwards.
-    const reach = Math.sqrt(UPPER ** 2 + FORE ** 2 - 2 * UPPER * FORE * Math.cos(rad(angle)));
     const out = gripHalf - HALF_SHOULDER;
-    const up = Math.sqrt(reach ** 2 - out ** 2);
-    const atShoulder = Math.acos((UPPER ** 2 + reach ** 2 - FORE ** 2) / (2 * UPPER * reach));
-    const dir = Math.atan2(out, up) + atShoulder;
-    set(sh, 0.5, BENCH, s * HALF_SHOULDER);
-    set(el, 0.5, BENCH - UPPER * Math.cos(dir), s * (HALF_SHOULDER + UPPER * Math.sin(dir)));
-    set(wr, 0.5, BENCH - up, s * gripHalf);
+    set(sh, SX, BENCH, s * HALF_SHOULDER);
+    // Forearm vertical under the hand: possible once the elbow has bent enough for the upper arm to span the gap.
+    const rise = -UPPER * Math.cos(rad(angle)); // how far the elbow sits above the shoulder
+    const towardsFeet = UPPER ** 2 - out ** 2 - rise ** 2;
+    if (tucked && towardsFeet >= 0) {
+      const ex = SX - Math.sqrt(towardsFeet);
+      set(el, ex, BENCH - rise, s * gripHalf);
+      set(wr, ex, BENCH - rise - FORE, s * gripHalf);
+    } else {
+      // Two-link arm in the plane across the bench: the hand is on the bar, the elbow bends outwards.
+      const reach = Math.sqrt(UPPER ** 2 + FORE ** 2 - 2 * UPPER * FORE * Math.cos(rad(angle)));
+      const up = Math.sqrt(reach ** 2 - out ** 2);
+      const atShoulder = Math.acos((UPPER ** 2 + reach ** 2 - FORE ** 2) / (2 * UPPER * reach));
+      const dir = Math.atan2(out, up) + atShoulder;
+      set(el, SX, BENCH - UPPER * Math.cos(dir), s * (HALF_SHOULDER + UPPER * Math.sin(dir)));
+      set(wr, SX, BENCH - up, s * gripHalf);
+    }
     set(hip, 0, BENCH, s * 0.15);
     set(knee, -0.45, BENCH, s * 0.15);
     set(ankle, -0.45, 0, s * 0.15);
@@ -118,6 +135,21 @@ export function supine(elbow: number, gripHalf = 0.26, lag = 0): Pt[] {
   side(1, [LM.rShoulder, LM.rElbow, LM.rWrist, LM.rHip, LM.rKnee, LM.rAnkle, LM.rHeel, LM.rFoot], elbow - lag);
   set(LM.nose, 0.72, -0.5, 0);
   return pose;
+}
+
+/**
+ * A lifter on their back with knees bent and feet flat, for the hip bridge. `lift` 0 is hips on the
+ * floor, 1 is shoulders, hips and knees in one line, above 1 is pushed past the line.
+ */
+export function bridge(lift: number): Joints {
+  const shoulder = { x: 0, y: 0 };
+  const ankle = { x: -0.9, y: 0 };
+  const knee = { x: -0.86, y: -0.45 };
+  const k = 0.5 / Math.hypot(knee.x, knee.y);
+  const aligned = { x: knee.x * k, y: knee.y * k };
+  const floor = { x: -0.5, y: -0.05 };
+  const hip = { x: lerp(floor.x, aligned.x, lift), y: lerp(floor.y, aligned.y, lift) };
+  return { shoulder, elbow: { x: -0.3, y: 0 }, wrist: { x: -0.55, y: 0 }, hip, knee, ankle };
 }
 
 export interface RunOpts { reps?: number; outMs?: number; backMs?: number; pauseMs?: number; fps?: number }

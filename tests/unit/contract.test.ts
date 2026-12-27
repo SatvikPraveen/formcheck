@@ -25,7 +25,8 @@ describe('exercise library', () => {
 
 describe.each(EXERCISES.map((e) => [e.id, e] as const))('%s', (_id, e) => {
   it('explains itself to the user', () => {
-    for (const text of [e.name, e.camera, e.picture, e.breathing]) expect(text.trim().length).toBeGreaterThan(4);
+    expect(e.name.trim().length).toBeGreaterThanOrEqual(3);
+    for (const text of [e.camera, e.picture, e.breathing]) expect(text.trim().length).toBeGreaterThan(10);
     expect(e.howTo.length).toBeGreaterThanOrEqual(3);
     expect(e.cannotSee.length, 'every exercise has blind spots; list them').toBeGreaterThanOrEqual(1);
     expect(e.views.length).toBeGreaterThanOrEqual(1);

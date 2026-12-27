@@ -63,13 +63,24 @@ To add an exercise, add a file: see
 | Exercise | Checks | Sourced from |
 | --- | --- | --- |
 | Squat | depth, trunk against shins, knees caving, descent tempo | Myer 2014 |
-| Push-up | hips sagging or too high, depth, lockout | ACE protocol |
-| Deadlift | hips below knees or shoulders behind the bar at the start, legs straightening first, bar drifting away, lockout; leaning back (heuristic) | Sussex teaching points, Lee 2024 |
-| Bench press | grip wider than 1.5 shoulder widths; uneven arms, depth, lockout (heuristics) | Noteboom 2024 |
+| Bulgarian split squat | front thigh to parallel, forward lean, knee past the toes | Sussex sheet |
 | Lunge | depth, forward lean | heuristics |
-| Overhead press | leaning back, lockout | heuristics |
+| Push-up | hips sagging or too high, depth, lockout | ACE protocol |
+| Deadlift | hips below knees or shoulders behind the bar at the start, legs straightening first, bar away from the legs, lockout; leaning back (heuristic) | Sussex sheet, Lee 2024 |
+| Trap bar deadlift | hips below knees at the start, legs straightening first; lockout and leaning back (heuristics) | Sussex sheet |
+| Romanian deadlift | knees locked, knees bending too much, weight away from the legs; hinge range (heuristic) | Sussex sheets |
+| Bent-over row | too upright, torso heaving, bar not reaching the chest | Sussex sheet |
+| Hip bridge | hips not pushed through, hips pushed past the shoulder-knee line | Sussex sheets |
+| Bench press | grip wider than 1.5 shoulder widths, uneven arms, wrists off the elbows, depth, lockout | Noteboom 2024, Sussex sheet |
+| Dumbbell bench press | uneven arms, wrists off the elbows, depth; lockout (heuristic) | Sussex sheet |
+| Overhead press | leaning back, uneven arms; lockout (heuristic) | Sussex sheets |
+| Dips | upper arms to parallel, lockout, knees tucked up | Sussex sheet |
 | Biceps curl | swinging, elbows drifting, range | heuristics |
 | Plank | hips sagging or too high | heuristics |
+
+Rep exercises also flag a lowering phase under 0.5 to 0.7 seconds (heuristic),
+except the squat, which has its own sourced tempo rule, and the deadlift,
+where a quick lowering is normal.
 
 "Heuristic" means a common coaching rule with no source read for it yet; the
 app labels those rules as such. Each threshold adds a margin to the published
@@ -125,6 +136,20 @@ glenohumeral posterior shear force components and rotator cuff activity";
 "shoulder abduction angles were shown to have a smaller effect on the joint
 reaction forces than grip width and scapula pose" (so the app has no
 elbow-flare rule).
+
+**University of Sussex Sport technique sheets** (one page each: teaching
+points and a "look out for" list of faults). Each exercise file quotes the
+wording its rules rest on. Sheets used: Barbell Deadlift, Trap Bar Deadlift,
+Romanian Deadlifts (barbell), Romanian Deadlifts (dumbbells), Bent Over
+Barbell Row, Hip Bridge (barbell), Single Leg Hip Bridge, Bulgarian Split
+Squat (dumbbell), Barbell Bench Press Variations, Dumbbell Bench Press,
+Standing Barbell Press, Standing Dumbbell Press, Dips (Assisted). They are
+coaching documents from a university sport service, not peer-reviewed studies.
+
+**Not used.** The NSCA "Basics of Strength and Conditioning Manual" and the
+ACE exercise library would cover more exercises, but both sites refuse
+automated readers, so nothing from them is cited beyond the ACE push-up
+protocol, which is served openly.
 
 ## What it cannot do
 
