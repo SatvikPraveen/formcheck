@@ -36,11 +36,11 @@ export default defineExercise({
   ],
   required: ['shoulder', 'hip', 'knee', 'ankle'],
   ready: { test: (f) => f.torsoLean > 50, message: 'Lie on your back with your knees bent, side-on to the camera.' },
-  // Hip angle: closed on the floor, a straight line at the top.
+  // Hip angle: about 125 to 140 with the hips on the floor, 180 with shoulders, hips and knees in one line.
   signal: (f) => f.hip[f.near],
   rest: 'low',
-  enter: 160,
-  exit: 150,
+  enter: 155,
+  exit: 145,
   effort: 'out',
   minLoweringMs: 500,
   metrics: (f) => ({ hip: f.hip[f.near], hipLine: f.hipBelowShoulderKnee }),
@@ -56,8 +56,8 @@ export default defineExercise({
       id: 'not-through',
       source: 'sussex-bridge',
       cue: 'Push your hips all the way up.',
-      why: 'The bridge stops "when knees, hips and shoulders are aligned"; listed fault: not pushing the hips through. Your hips opened to less than 165 degrees.',
-      test: (s) => (s.m['hip']?.max ?? 180) < 165,
+      why: 'The bridge stops "when knees, hips and shoulders are aligned"; listed fault: not pushing the hips through. Your hips opened to less than 168 degrees.',
+      test: (s) => (s.m['hip']?.max ?? 180) < 168,
     },
   ],
 });

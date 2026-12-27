@@ -24,6 +24,14 @@ describe('features', () => {
     expect(f.thigh.left).toBeCloseTo(10, 5);
     expect(f.torsoLean).toBeCloseTo(40, 5);
   });
+  it('reads a straight body as straight although shoulders are wider than hips', () => {
+    const f = computeFeatures(build(standing({ arm: 0, elbow: 180 })));
+    expect(f.hip.left).toBeCloseTo(180, 3);
+    expect(f.hip.right).toBeCloseTo(180, 3);
+    expect(computeFeatures(build(standing({ torso: 60, thigh: 30 }))).hip.left).toBeCloseTo(90, 3);
+    // The figure's elbows hang 2 cm wider than its shoulders: under 4 degrees, not the 6 a same-side line adds.
+    expect(f.shoulder.left).toBeLessThan(4);
+  });
   it('tells a figure facing the camera from one side-on', () => {
     expect(computeFeatures(build(standing(), { view: 'front' })).view).toBe('front');
   });
@@ -193,6 +201,15 @@ describe('overhead press', () => {
     play(s, (d) => build(standing({ arm: lerp(60, 175, d), elbow: lerp(60, 175, d), torso: -20 * d })));
     expect(ids(s)).toEqual([['lean']]);
   });
+  it('flags one arm pressing lower than the other, seen from the front', () => {
+    const uneven = (d: number) => {
+      const far = standing({ arm: lerp(60, 140, d), elbow: lerp(60, 175, d) });
+      return build(standing({ arm: lerp(60, 175, d), elbow: lerp(60, 175, d) }), { view: 'front', right: { elbow: far.elbow, wrist: far.wrist } });
+    };
+    const s = new Session(ex('overhead-press'));
+    play(s, uneven);
+    expect(ids(s)).toEqual([['uneven']]);
+  });
   it('does not count straight arms hanging by the sides', () => {
     const s = new Session(ex('overhead-press'));
     play(s, () => build(standing({ arm: 5, elbow: 178 })), { reps: 2 });
@@ -319,6 +336,126 @@ describe('bench press', () => {
     play(s, (d) => build(standing({ arm: 90, elbow: lerp(170, 80, d) })));
     expect(s.reps).toHaveLength(0);
     expect(s.blocked).toMatch(/Lie back/);
+  });
+});
+
+/** Plays two reps of `pose` through a fresh session of exercise `id` and returns the fault ids of each rep. */
+const faultsOf = (id: string, pose: (d: number) => ReturnType<typeof build>): string[][] => {
+  const s = new Session(ex(id));
+  play(s, pose, { reps: 2 });
+  return ids(s);
+};
+const twice = (...faults: string[]): string[][] => [faults, faults];
+
+describe('trap bar deadlift', () => {
+  const lift = (o: { thigh?: number; shin?: number; torso?: number; legsFirst?: boolean } = {}) => (d: number) => {
+    const legs = o.legsFirst ? Math.min(1, d * 2) : d;
+    const torso = lerp(o.torso ?? 45, 0, o.legsFirst ? Math.max(0, d * 2 - 1) : d);
+    return build(standing({ shin: lerp(o.shin ?? 20, 0, legs), thigh: lerp(o.thigh ?? 65, 0, legs), torso, arm: torso, elbow: 180 }));
+  };
+  it('counts clean lifts and flags a low set-up and legs straightening first', () => {
+    expect(faultsOf('trap-bar-deadlift', lift())).toEqual(twice());
+    expect(faultsOf('trap-bar-deadlift', lift({ shin: 30, thigh: 95, torso: 30 }))).toEqual(twice('hips-low'));
+    expect(faultsOf('trap-bar-deadlift', lift({ torso: 60, legsFirst: true })).map((f) => f[0])).toEqual(['hips-shoot', 'hips-shoot']);
+  });
+});
+
+describe('romanian deadlift', () => {
+  // d = 0 standing, d = 1 at the bottom of the hinge. `tuck` is how far the arms angle back towards the legs.
+  const hinge = (o: { shin?: number; thigh?: number; torso?: number; tuck?: number } = {}) => (d: number) => {
+    const torso = (o.torso ?? 70) * d;
+    return build(standing({ shin: (o.shin ?? -8) * d, thigh: (o.thigh ?? 20) * d, torso, arm: torso - (o.tuck ?? 30) * d, elbow: 180 }));
+  };
+  it('counts a clean hinge', () => {
+    expect(faultsOf('romanian-deadlift', hinge())).toEqual(twice());
+  });
+  it('flags locked knees, squatting it, the weight drifting away and a short hinge', () => {
+    expect(faultsOf('romanian-deadlift', hinge({ shin: 0, thigh: 5, tuck: 45 }))).toEqual(twice('knees-locked'));
+    expect(faultsOf('romanian-deadlift', hinge({ shin: 20, thigh: 40, torso: 50 })).map((f) => f[0])).toEqual(['knees-bend', 'knees-bend']);
+    expect(faultsOf('romanian-deadlift', hinge({ tuck: 0 }))).toEqual(twice('bar-away'));
+    expect(faultsOf('romanian-deadlift', hinge({ shin: -4, thigh: 14, torso: 40, tuck: 15 }))).toEqual(twice('range'));
+  });
+});
+
+describe('bent-over row', () => {
+  const row = (o: { lean?: number; topLean?: number; top?: number } = {}) => (d: number) => {
+    const lean = lerp(o.lean ?? 45, o.topLean ?? o.lean ?? 45, d);
+    return build(standing({ shin: 10, thigh: 15, torso: lean, arm: lean - 60 * d, elbow: lerp(175, o.top ?? 80, d) }));
+  };
+  it('counts a clean row', () => {
+    expect(faultsOf('bent-over-row', row())).toEqual(twice());
+  });
+  it('flags standing too upright, heaving with the back and a short pull', () => {
+    expect(faultsOf('bent-over-row', row({ lean: 20 }))).toEqual(twice('too-upright'));
+    expect(faultsOf('bent-over-row', row({ topLean: 25 }))).toEqual(twice('heaving'));
+    expect(faultsOf('bent-over-row', row({ top: 115 }))).toEqual(twice('range'));
+  });
+  it('does not judge someone standing straight', () => {
+    const s = new Session(ex('bent-over-row'));
+    play(s, row({ lean: 5 }));
+    expect(s.reps).toHaveLength(0);
+    expect(s.blocked).toMatch(/Hinge forward/);
+  });
+});
+
+describe('hip bridge', () => {
+  const lift = (top = 1) => (d: number) => build(bridge(top * d));
+  it('reads the hips against the shoulder-knee line', () => {
+    expect(computeFeatures(build(bridge(1))).hip.left).toBeCloseTo(180, 0);
+    expect(computeFeatures(build(bridge(1))).hipBelowShoulderKnee).toBeCloseTo(0, 2);
+    expect(computeFeatures(build(bridge(0))).hip.left).toBeLessThan(145);
+  });
+  it('counts a clean bridge and flags stopping short and pushing too high', () => {
+    expect(faultsOf('hip-bridge', lift())).toEqual(twice());
+    expect(faultsOf('hip-bridge', lift(0.72))).toEqual(twice('not-through'));
+    expect(faultsOf('hip-bridge', lift(1.3))).toEqual(twice('too-high'));
+  });
+});
+
+describe('bulgarian split squat', () => {
+  // The near leg is the front one; the far leg trails behind with its foot up on the bench.
+  const squat = (o: { shin?: number; thigh?: number; torso?: number } = {}) => (d: number) => {
+    const front = standing({ shin: (o.shin ?? 10) * d, thigh: (o.thigh ?? 85) * d, torso: (o.torso ?? 10) * d });
+    const knee = { x: front.hip.x - 0.15, y: front.hip.y + 0.42 };
+    return build(front, { right: { knee, ankle: { x: knee.x - 0.42, y: knee.y - 0.1 } } });
+  };
+  it('counts a clean rep', () => {
+    expect(faultsOf('bulgarian-split-squat', squat())).toEqual(twice());
+  });
+  it('flags the knee past the toes, leaning forward and a shallow rep', () => {
+    expect(faultsOf('bulgarian-split-squat', squat({ shin: 40, thigh: 80 }))).toEqual(twice('knee-forward'));
+    expect(faultsOf('bulgarian-split-squat', squat({ torso: 40 }))).toEqual(twice('lean'));
+    expect(faultsOf('bulgarian-split-squat', squat({ thigh: 60 }))).toEqual(twice('depth'));
+  });
+});
+
+describe('dips', () => {
+  const dip = (o: { arm?: number; bottom?: number; top?: number; tuck?: number } = {}) => (d: number) =>
+    build(standing({ arm: -(o.arm ?? 85) * d, elbow: lerp(o.top ?? 175, o.bottom ?? 85, d), thigh: (o.tuck ?? 0) * d }));
+  it('reads the upper arm against horizontal', () => {
+    // The figure's elbows sit 2 cm wider than its shoulders, so a hanging arm reads a little under 90.
+    expect(computeFeatures(build(standing({ arm: 0 }))).upperArm.left).toBeGreaterThan(85);
+    expect(computeFeatures(build(standing({ arm: -90 }))).upperArm.left).toBeCloseTo(0, 3);
+  });
+  it('counts a clean dip', () => {
+    expect(faultsOf('dips', dip())).toEqual(twice());
+  });
+  it('flags a shallow dip, bent arms at the top and tucking the knees', () => {
+    expect(faultsOf('dips', dip({ arm: 55, bottom: 110 }))).toEqual(twice('depth'));
+    expect(faultsOf('dips', dip({ top: 152 }))).toEqual(twice('lockout'));
+    expect(faultsOf('dips', dip({ tuck: 70 }))).toEqual(twice('knees-up'));
+  });
+});
+
+describe('dumbbell bench press', () => {
+  const press = (bottom = 85, lag = 0, tucked = true) => (d: number) => supine(lerp(175, bottom, d), 0.26, lag * d, tucked);
+  it('counts clean reps', () => {
+    expect(faultsOf('dumbbell-bench-press', press())).toEqual(twice());
+  });
+  it('flags one arm lagging, wrists off the elbows and a short range', () => {
+    expect(faultsOf('dumbbell-bench-press', press(85, 35)).map((f) => f[0])).toEqual(['uneven', 'uneven']);
+    expect(faultsOf('dumbbell-bench-press', press(85, 0, false))).toEqual(twice('wrists'));
+    expect(faultsOf('dumbbell-bench-press', press(115))).toEqual(twice('depth'));
   });
 });
 

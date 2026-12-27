@@ -38,9 +38,12 @@ export function build(j: Joints, o: BuildOpts = {}): Pt[] {
   // Feet point the way the figure faces (+x), and the head sits ahead of the shoulders.
   const footV = o.hide?.includes('ankle') ? 0.1 : 1;
   put(LM.lHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, -half.ankle, footV);
-  put(LM.rHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, half.ankle, footV);
+  // A far-side ankle given separately is a trailing foot resting laces-down: its toes point backwards.
+  const rAnkle = o.right?.ankle ?? j.ankle;
+  const rToe = o.right?.ankle ? -0.2 : 0.2;
+  put(LM.rHeel, { x: rAnkle.x - 0.05, y: rAnkle.y }, half.ankle, footV);
   put(LM.lFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, -half.ankle, footV);
-  put(LM.rFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, half.ankle, footV);
+  put(LM.rFoot, { x: rAnkle.x + rToe, y: rAnkle.y }, half.ankle, footV);
   put(LM.nose, { x: j.shoulder.x + 0.08, y: j.shoulder.y - 0.2 }, 0, 1);
   for (const key of Object.keys(ids) as (keyof Joints)[]) {
     const hidden = o.hide?.includes(key) ?? false;
