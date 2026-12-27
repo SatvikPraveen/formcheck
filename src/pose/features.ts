@@ -32,8 +32,17 @@ export interface Features {
   facing: number;
   /** Torso lean with a direction: positive forward (the way the body faces), negative backward. Side view. */
   torsoLeanSigned: number;
-  /** How far the near wrist is ahead of the middle of the near foot, in shin lengths. Side view. */
-  wristAheadOfMidfoot: number;
+  /**
+   * How far the near wrist is in front of the near leg at the wrist's own height, in shin lengths:
+   * the gap between a bar in the hands and the leg it should travel along. Side view.
+   */
+  wristAheadOfLeg: number;
+  /** How far the more forward knee is past the toes of its own foot, in shin lengths; negative = behind. Side view. */
+  kneePastToe: number;
+  /** Forearm (elbow to wrist) angle from vertical: 0 with the wrist directly above or below the elbow. */
+  forearmLean: Record<Side, number>;
+  /** Hip offset from the shoulder-knee line as a fraction of its length; positive = hips below the line. */
+  hipBelowShoulderKnee: number;
   /** How far the near shoulder is ahead of the near wrist, in shin lengths. Side view. */
   shoulderAheadOfWrist: number;
   /** Distance between the wrists divided by the distance between the shoulders, measured in 3D. */
@@ -77,7 +86,19 @@ export function computeFeatures(pose: Pose): Features {
   const facing = Math.sign(footSeen ? toe.x - heel.x : p(LM.nose).x - midShoulder.x) || 1;
   const shinLen = len(sub(j(near, 'knee'), j(near, 'ankle')));
   const inShins = (dx: number): number => (shinLen > 1e-6 ? (dx * facing) / shinLen : NaN);
-  const midfootX = footSeen ? (heel.x + toe.x) / 2 : j(near, 'ankle').x;
+  // Where the near leg is, horizontally, at a given height: along the thigh above the knee, the shin below it.
+  const legXAt = (y: number): number => {
+    const hip = j(near, 'hip'), knee = j(near, 'knee'), ankle = j(near, 'ankle');
+    const [top, bottom] = y < knee.y ? [hip, knee] : [knee, ankle];
+    const span = bottom.y - top.y;
+    if (Math.abs(span) < 1e-6) return top.x;
+    return top.x + (bottom.x - top.x) * Math.min(1, Math.max(0, (y - top.y) / span));
+  };
+  const pastToe = (s: Side): number => {
+    const t = p(s === 'left' ? LM.lFoot : LM.rFoot);
+    return t.v >= 0.5 ? inShins(j(s, 'knee').x - t.x) : NaN;
+  };
+  const pastToes = [pastToe('left'), pastToe('right')].filter(Number.isFinite);
   const dist = (a: number, b: number): number => len(sub(p(a), p(b)));
 
   const sep = (a: number, b: number): number => Math.abs(p(a).x - p(b).x);
@@ -99,7 +120,13 @@ export function computeFeatures(pose: Pose): Features {
     elbowOverShoulder: ratio(sep(LM.lElbow, LM.rElbow), sep(LM.lShoulder, LM.rShoulder)),
     facing,
     torsoLeanSigned: torsoLean * (Math.sign((midShoulder.x - midHip.x) * facing) || 1),
-    wristAheadOfMidfoot: inShins(j(near, 'wrist').x - midfootX),
+    wristAheadOfLeg: inShins(j(near, 'wrist').x - legXAt(j(near, 'wrist').y)),
+    kneePastToe: pastToes.length ? Math.max(...pastToes) : NaN,
+    forearmLean: both((s) => {
+      const a = angleBetween(sub(j(s, 'wrist'), j(s, 'elbow')), { x: 0, y: -1, z: 0 });
+      return Math.min(a, 180 - a);
+    }),
+    hipBelowShoulderKnee: signedOffLine(j(near, 'shoulder'), j(near, 'knee'), j(near, 'hip')),
     shoulderAheadOfWrist: inShins(j(near, 'shoulder').x - j(near, 'wrist').x),
     gripWidth: ratio(dist(LM.lWrist, LM.rWrist), dist(LM.lShoulder, LM.rShoulder)),
   };

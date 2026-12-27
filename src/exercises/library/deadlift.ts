@@ -62,7 +62,7 @@ export default defineExercise({
       lean: f.torsoLeanSigned,
       // How far the torso is still bent over once the knees have straightened; zero until they have.
       bowedOnStraightLegs: knee > KNEES_STRAIGHT ? f.torsoLean : 0,
-      barAhead: f.wristAheadOfMidfoot,
+      barOffLeg: f.wristAheadOfLeg,
       shoulderAheadOfBar: f.shoulderAheadOfWrist,
     };
   },
@@ -93,8 +93,8 @@ export default defineExercise({
       id: 'bar-away',
       source: 'lee2024',
       cue: 'Keep the bar close. Drag it up your legs.',
-      why: 'The bar should stay over the middle of the foot and close to the body throughout. Your hands travelled more than a third of a shin length ahead of mid-foot, which lengthens the lever on the lower back.',
-      test: (s) => (s.m['barAhead']?.max ?? 0) > 0.35,
+      why: 'The bar should stay close to the body throughout. Your hands travelled more than 0.4 of a shin length in front of the leg, which lengthens the lever on the lower back.',
+      test: (s) => (s.m['barOffLeg']?.max ?? 0) > 0.4,
     },
     {
       id: 'lockout',

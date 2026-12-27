@@ -41,11 +41,23 @@ describe('side-view measurements', () => {
     expect(fwd.torsoLeanSigned).toBeCloseTo(20, 5);
     expect(computeFeatures(build(standing({ torso: -12 }))).torsoLeanSigned).toBeCloseTo(-12, 5);
   });
-  it('measures the hands against the middle of the foot in shin lengths', () => {
-    // Arms hanging straight down from upright shoulders: wrists sit over the ankle, 0.075 m behind mid-foot.
+  it('measures the gap between the hands and the leg in shin lengths', () => {
+    // Arms hanging straight down from upright shoulders: the wrists are on the line of the leg.
     const f = computeFeatures(build(standing({ arm: 0, elbow: 180 })));
-    expect(f.wristAheadOfMidfoot).toBeCloseTo(-0.075 / 0.45, 3);
+    expect(f.wristAheadOfLeg).toBeCloseTo(0, 3);
     expect(f.shoulderAheadOfWrist).toBeCloseTo(0, 3);
+    // Arms held 30 degrees forward: wrists 0.58 m * sin(30) in front of a vertical leg.
+    expect(computeFeatures(build(standing({ arm: 30, elbow: 180 }))).wristAheadOfLeg).toBeCloseTo((0.58 * 0.5) / 0.45, 3);
+  });
+  it('measures the knee against the toes, the forearm against vertical and the hips against the shoulder-knee line', () => {
+    // Toes are 0.20 m ahead of the ankle; a shin leaning 40 degrees puts the knee 0.289 m ahead.
+    expect(computeFeatures(build(standing({ shin: 40, thigh: 40 }))).kneePastToe).toBeCloseTo((0.45 * Math.sin((40 * Math.PI) / 180) - 0.2) / 0.45, 3);
+    expect(computeFeatures(build(standing())).kneePastToe).toBeLessThan(0);
+    expect(computeFeatures(build(standing({ arm: 0, elbow: 180 }))).forearmLean.left).toBeCloseTo(0, 3);
+    expect(computeFeatures(build(standing({ arm: 90, elbow: 180 }))).forearmLean.left).toBeCloseTo(90, 3);
+    // A lying body: hips on the shoulder-knee line read zero, hips dropped below it read positive.
+    expect(computeFeatures(build(prone(170, 0))).hipBelowShoulderKnee).toBeCloseTo(0, 2);
+    expect(computeFeatures(build(prone(170, 0.1))).hipBelowShoulderKnee).toBeGreaterThan(0.05);
   });
   it('measures grip width in shoulder widths', () => {
     // The figure's wrists are 0.44 m apart and its shoulders 0.40 m.
