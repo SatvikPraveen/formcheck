@@ -3,7 +3,7 @@ import { Session, activeChecks, evaluateStill } from '../../src/engine/session';
 import { EXERCISES, findExercises } from '../../src/exercises';
 import type { Exercise } from '../../src/engine/types';
 import { computeFeatures } from '../../src/pose/features';
-import { build, lerp, play, prone, standing, supine, type BuildOpts } from './figure';
+import { bridge, build, lerp, play, prone, standing, supine, type BuildOpts } from './figure';
 
 const ex = (id: string): Exercise => {
   const e = EXERCISES.find((x) => x.id === id);
@@ -299,13 +299,20 @@ describe('bench press', () => {
     expect(run(press())).toEqual([[], []]);
   });
   it('flags a grip of two shoulder widths, and not one of one and a half', () => {
-    expect(run(press(85, 0.4))).toEqual([['grip-wide'], ['grip-wide']]);
+    // At two shoulder widths the forearms also slant inwards near lockout; the grip is the first fault named.
+    expect(run(press(85, 0.4)).map((f) => f[0])).toEqual(['grip-wide', 'grip-wide']);
     expect(run(press(85, 0.3))).toEqual([[], []]);
   });
   it('flags one arm lagging, a short range and a missing lockout', () => {
     expect(run(press(85, 0.26, 35)).map((f) => f[0])).toEqual(['uneven', 'uneven']);
     expect(run(press(115))).toEqual([['depth'], ['depth']]);
     expect(run(press(85, 0.26, 0, 152))).toEqual([['lockout'], ['lockout']]);
+  });
+  it('flags wrists that are not over the elbows', () => {
+    const s = new Session(ex('bench-press'));
+    play(s, (d) => supine(lerp(175, 85, d), 0.26, 0, false));
+    expect(ids(s)).toEqual([['wrists']]);
+    expect(computeFeatures(supine(90)).forearmLean.left).toBeCloseTo(0, 5);
   });
   it('does not judge a lifter who is standing', () => {
     const s = new Session(ex('bench-press'));
