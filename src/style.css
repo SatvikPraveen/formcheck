@@ -64,3 +64,4 @@ details.panel h2 { margin-top: 14px; }
 .rules li { display: flex; flex-direction: column; gap: 3px; border-left: 3px solid var(--line); padding-left: 10px; }
 .tag { color: var(--muted); font-size: 0.8rem; }
 a { color: var(--good); }
+details.panel li .why { display: block; margin-top: 3px; }
