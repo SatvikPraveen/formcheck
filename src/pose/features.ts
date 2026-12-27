@@ -22,6 +22,8 @@ export interface Features {
   shin: Record<Side, number>;
   /** Thigh angle from horizontal: 90 standing, 0 with the thigh parallel to the floor, negative below parallel. */
   thigh: Record<Side, number>;
+  /** Upper-arm angle from horizontal: 90 hanging straight down, 0 parallel to the floor. */
+  upperArm: Record<Side, number>;
   /** Hip offset from the shoulder-ankle line as a fraction of its length; positive = hips below the line. */
   hipSag: number;
   /** Knee separation divided by ankle separation (meaningful in front view). */
@@ -115,6 +117,11 @@ export function computeFeatures(pose: Pose): Features {
     torsoLean,
     shin: both((s) => angleBetween(sub(j(s, 'knee'), j(s, 'ankle')), { x: 0, y: -1, z: 0 })),
     thigh,
+    upperArm: both((s) => {
+      const u = sub(j(s, 'elbow'), j(s, 'shoulder'));
+      const l = len(u);
+      return l === 0 ? NaN : deg(Math.asin(Math.min(1, Math.max(-1, u.y / l))));
+    }),
     hipSag: signedOffLine(j(near, 'shoulder'), j(near, 'ankle'), j(near, 'hip')),
     kneeOverAnkle: ratio(sep(LM.lKnee, LM.rKnee), sep(LM.lAnkle, LM.rAnkle)),
     elbowOverShoulder: ratio(sep(LM.lElbow, LM.rElbow), sep(LM.lShoulder, LM.rShoulder)),
