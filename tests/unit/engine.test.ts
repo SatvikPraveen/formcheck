@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { Session, activeChecks, evaluateStill } from '../../src/engine/session';
+import { EXERCISES, findExercises } from '../../src/exercises';
+import type { Exercise } from '../../src/engine/types';
+import { computeFeatures } from '../../src/pose/features';
+import { build, lerp, play, prone, standing, type BuildOpts } from './figure';
+
+const ex = (id: string): Exercise => {
+  const e = EXERCISES.find((x) => x.id === id);
+  if (!e) throw new Error(id);
+  return e;
+};
+const ids = (s: Session): string[][] => s.reps.map((r) => r.faults.map((f) => f.id));
+
+const squatAt = (depth = 95, lean = 40, o: BuildOpts = {}) => (d: number) =>
+  build(standing({ shin: 35 * d, thigh: depth * d, torso: lean * d }), o);
+
+describe('features', () => {
+  it('reads known angles from a side-on figure', () => {
+    const f = computeFeatures(build(standing({ shin: 30, thigh: 80, torso: 40 })));
+    expect(f.view).toBe('side');
+    expect(f.near).toBe('left');
+    expect(f.knee.left).toBeCloseTo(70, 5);
+    expect(f.thigh.left).toBeCloseTo(10, 5);
+    expect(f.torsoLean).toBeCloseTo(40, 5);
+  });
+  it('tells a figure facing the camera from one side-on', () => {
+    expect(computeFeatures(build(standing(), { view: 'front' })).view).toBe('front');
+  });
+  it('measures hip sag as a signed fraction of body length', () => {
+    expect(computeFeatures(build(prone(170, 0))).hipSag).toBeCloseTo(0, 3);
+    expect(computeFeatures(build(prone(170, 0.1))).hipSag).toBeCloseTo(0.1, 3);
+    expect(computeFeatures(build(prone(170, -0.12))).hipSag).toBeCloseTo(-0.12, 3);
+  });
+});
+
+describe('squat', () => {
+  it('counts clean reps with no faults and cues breathing by phase', () => {
+    const s = new Session(ex('squat'));
+    const events = play(s, squatAt(), { reps: 3 });
+    expect(ids(s)).toEqual([[], [], []]);
+    const breaths = events.flatMap((e) => (e.type === 'phase' && e.breath ? [e.breath] : []));
+    expect(breaths).toEqual(['inhale', 'exhale', 'inhale', 'exhale', 'inhale', 'exhale']);
+  });
+  it('flags a shallow rep', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt(60));
+    expect(ids(s)).toEqual([['depth']]);
+  });
+  it('flags folding forward', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt(95, 70));
+    expect(ids(s)).toEqual([['chest']]);
+  });
+  it('flags dropping too fast', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt(), { outMs: 300 });
+    expect(ids(s)).toEqual([['tempo']]);
+  });
+  it('flags knees caving in, from the front only', () => {
+    const front = new Session(ex('squat'));
+    play(front, squatAt(95, 40, { view: 'front', kneeHalf: 0.09 }));
+    expect(ids(front)).toEqual([['knees']]);
+    const side = new Session(ex('squat'));
+    play(side, squatAt(95, 40, { kneeHalf: 0.09 }));
+    expect(ids(side)).toEqual([[]]);
+  });
+  it('does not judge the chest from the front, and says so', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt(95, 70, { view: 'front' }));
+    expect(ids(s)).toEqual([[]]);
+    expect(activeChecks(ex('squat'), 'front', false).map((c) => c.id)).toEqual(['depth', 'knees', 'tempo']);
+  });
+  it('refuses to judge when the feet are out of frame', () => {
+    const s = new Session(ex('squat'));
+    const events = play(s, squatAt(95, 40, { hide: ['ankle'] }), { reps: 2 });
+    expect(s.reps).toHaveLength(0);
+    expect(s.blocked).toMatch(/feet/);
+    expect(events.filter((e) => e.type === 'blocked')).toHaveLength(1);
+  });
+  it('ignores wobble and small dips at the top', () => {
+    const s = new Session(ex('squat'));
+    play(s, (d) => build(standing({ shin: 10 * d, thigh: 12 * d })), { reps: 5, outMs: 200, backMs: 200 });
+    play(s, (d) => build(standing({ shin: 20 * d, thigh: 25 * d })), { reps: 2 });
+    expect(s.reps).toHaveLength(0);
+  });
+});
+
+describe('push-up', () => {
+  const at = (bottom = 80, sag = 0) => (d: number) => build(prone(lerp(170, bottom, d), sag * d));
+  it('counts a clean rep', () => {
+    const s = new Session(ex('push-up'));
+    play(s, at(), { reps: 2 });
+    expect(ids(s)).toEqual([[], []]);
+  });
+  it('flags sagging hips, hips too high and a shallow rep', () => {
+    for (const [pose, want] of [[at(80, 0.1), 'sag'], [at(80, -0.13), 'pike'], [at(115), 'depth']] as const) {
+      const s = new Session(ex('push-up'));
+      play(s, pose);
+      expect(ids(s)).toEqual([[want]]);
+    }
+  });
+  it('does not count arm bends done standing', () => {
+    const s = new Session(ex('push-up'));
+    play(s, (d) => build(standing({ arm: 40, elbow: lerp(170, 60, d) })));
+    expect(s.reps).toHaveLength(0);
+    expect(s.blocked).toMatch(/push-up position/);
+  });
+});
+
+describe('overhead press', () => {
+  const at = (top = 175) => (d: number) => build(standing({ arm: lerp(60, 175, d), elbow: lerp(60, top, d) }));
+  it('counts a clean rep and cues exhale on the way up', () => {
+    const s = new Session(ex('overhead-press'));
+    const events = play(s, at());
+    expect(ids(s)).toEqual([[]]);
+    expect(events.find((e) => e.type === 'phase')).toMatchObject({ phase: 'out', breath: 'exhale' });
+  });
+  it('flags a missing lockout', () => {
+    const s = new Session(ex('overhead-press'));
+    play(s, at(140));
+    expect(ids(s)).toEqual([['lockout']]);
+  });
+  it('flags leaning back', () => {
+    const s = new Session(ex('overhead-press'));
+    play(s, (d) => build(standing({ arm: lerp(60, 175, d), elbow: lerp(60, 175, d), torso: -20 * d })));
+    expect(ids(s)).toEqual([['lean']]);
+  });
+  it('does not count straight arms hanging by the sides', () => {
+    const s = new Session(ex('overhead-press'));
+    play(s, () => build(standing({ arm: 5, elbow: 178 })), { reps: 2 });
+    expect(s.reps).toHaveLength(0);
+  });
+});
+
+describe('biceps curl', () => {
+  const at = (top = 40, arm = 8, swing = 0) => (d: number) =>
+    build(standing({ arm: lerp(5, arm, d), elbow: lerp(170, top, d), torso: -swing * d }));
+  it('counts a clean rep', () => {
+    const s = new Session(ex('biceps-curl'));
+    play(s, at());
+    expect(ids(s)).toEqual([[]]);
+  });
+  it('flags a short range, drifting elbows and swinging', () => {
+    for (const [pose, want] of [[at(80), 'range'], [at(40, 50), 'elbows'], [at(40, 8, 16), 'swing']] as const) {
+      const s = new Session(ex('biceps-curl'));
+      play(s, pose);
+      expect(ids(s)).toEqual([[want]]);
+    }
+  });
+});
+
+describe('lunge', () => {
+  it('counts a clean rep and flags a shallow one', () => {
+    const good = new Session(ex('lunge'));
+    play(good, (d) => build(standing({ shin: 20 * d, thigh: 70 * d, torso: 5 })));
+    expect(ids(good)).toEqual([[]]);
+    const shallow = new Session(ex('lunge'));
+    play(shallow, (d) => build(standing({ shin: 15 * d, thigh: 45 * d, torso: 5 })));
+    expect(ids(shallow)).toEqual([['depth']]);
+  });
+});
+
+describe('plank', () => {
+  it('times the hold and reports a sag once, after it persists', () => {
+    const s = new Session(ex('plank'));
+    const events = [];
+    for (let t = 0; t <= 5000; t += 100) events.push(...s.update(build(prone(90, 0)), t));
+    expect(s.holdMs).toBe(5000);
+    for (let t = 5100; t <= 8000; t += 100) events.push(...s.update(build(prone(90, 0.1)), t));
+    expect(events.filter((e) => e.type === 'fault').map((e) => (e.type === 'fault' ? e.check.id : ''))).toEqual(['sag']);
+    // The hold clock runs through the 700 ms it takes to confirm the fault, then stops.
+    expect(s.holdMs).toBe(5700);
+    expect(s.current.map((c) => c.id)).toEqual(['sag']);
+  });
+});
+
+describe('picture', () => {
+  it('judges the bottom of a squat without motion checks', () => {
+    const good = evaluateStill(ex('squat'), squatAt()(1));
+    expect(good.ok).toBe(true);
+    expect(good.faults).toEqual([]);
+    expect(good.passed.map((c) => c.id)).toEqual(['depth', 'chest']);
+    expect(evaluateStill(ex('squat'), squatAt(60)(1)).faults.map((c) => c.id)).toEqual(['depth']);
+  });
+  it('says why it cannot judge', () => {
+    const r = evaluateStill(ex('squat'), squatAt(95, 40, { hide: ['knee', 'ankle'] })(1));
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/knees and feet/);
+  });
+});
+
+describe('finding an exercise by name', () => {
+  it('matches names and aliases loosely', () => {
+    expect(findExercises('pushup').map((e) => e.id)).toEqual(['push-up']);
+    expect(findExercises('OHP').map((e) => e.id)).toEqual(['overhead-press']);
+    expect(findExercises('Air Squat').map((e) => e.id)).toContain('squat');
+    expect(findExercises('')).toHaveLength(EXERCISES.length);
+    expect(findExercises('zzz')).toEqual([]);
+  });
+});
