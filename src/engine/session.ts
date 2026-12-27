@@ -14,6 +14,8 @@ const HOLD_FAULT_MS = 700;
 const REST_DECAY = 5;
 /** The body counts as still at rest while the signal is within this many degrees of the rest level. */
 const REST_BAND = 5;
+/** The set-up position is read only while the signal is within this many degrees of the rest level. */
+const SETUP_BAND = 1;
 /** Cap on scaling the return half of a rep up to the full range of motion. */
 const MAX_TIME_SCALE = 2;
 
@@ -44,9 +46,9 @@ export function gate(ex: Exercise, pose: Pose): Gate {
     const words = missing.map((m) => JOINT_WORD[m]);
     return { ok: false, f, message: `I cannot see your ${words.join(' and ')}. Move so your whole body is in frame.` };
   }
-  if (f.view === 'oblique' || !ex.views.includes(f.view)) {
-    const want = ex.views.map((v) => (v === 'side' ? 'side-on to' : 'facing')).join(' or ');
-    return { ok: false, f, message: `Stand ${want} the camera.` };
+  if (!ex.views.includes(f.view)) {
+    const want = ex.views.filter((v) => v !== 'oblique').map((v) => (v === 'side' ? 'side-on to' : 'facing')).join(' or ');
+    return { ok: false, f, message: `Turn ${want} the camera.` };
   }
   if (ex.ready && !ex.ready.test(f)) return { ok: false, f, message: ex.ready.message };
   return { ok: true, f, message: '' };
@@ -89,7 +91,7 @@ export function evaluateStill(ex: Exercise, pose: Pose): StillResult {
   const g = gate(ex, pose);
   if (!g.ok) return { ok: false, message: g.message, view: g.f.view, faults: [], passed: [], metrics: {} };
   const metrics = ex.metrics(g.f);
-  const stats: RepStats = { m: point(metrics), outMs: 0, backMs: 0, rest: NaN, view: g.f.view };
+  const stats: RepStats = { m: point(metrics), outMs: 0, backMs: 0, rest: NaN, start: {}, view: g.f.view };
   const faults = faultsFor(ex, stats, true);
   const passed = activeChecks(ex, g.f.view, true).filter((c) => !faults.includes(c));
   return { ok: true, message: '', view: g.f.view, faults, passed, metrics };
@@ -125,6 +127,13 @@ export class Session {
   private restLevel = -Infinity;
   private tLeft: number | null = null;
   private restAtStart = NaN;
+  private levelLeft = -Infinity;
+  private restMetrics: Metrics = {};
+  private startMetrics: Metrics = {};
+  /** Whether the body has been seen in the rest position at all. */
+  private everRested = false;
+  /** True when the rep began before any rest position was seen (recording started mid-movement). */
+  private partial = false;
   private tPrev: number | null = null;
   private faultSince = new Map<string, number>();
   private reported = new Set<string>();
@@ -158,7 +167,7 @@ export class Session {
   }
 
   private hold(metrics: Metrics, view: View, tMs: number, dt: number, events: SessionEvent[]): void {
-    const faults = faultsFor(this.ex, { m: point(metrics), outMs: 0, backMs: 0, rest: NaN, view }, true);
+    const faults = faultsFor(this.ex, { m: point(metrics), outMs: 0, backMs: 0, rest: NaN, start: {}, view }, true);
     const ids = new Set(faults.map((c) => c.id));
     for (const id of [...this.faultSince.keys()]) {
       if (!ids.has(id)) {
@@ -194,12 +203,20 @@ export class Session {
       // Remember when the body last sat at its rest level: that, not the moment the
       // signal crosses `enter` part-way down, is when the rep started moving.
       this.restLevel = Math.max(s, this.restLevel - (REST_DECAY * dt) / 1000);
-      if (s >= this.restLevel - REST_BAND) this.tLeft = tMs;
+      if (s >= exit) this.everRested = true;
+      if (s >= this.restLevel - REST_BAND) {
+        this.tLeft = tMs;
+        this.levelLeft = this.restLevel; // the level before it starts decaying behind a body that has begun to move
+      }
+      // The set-up is read where the body is stillest, not at the edge of the band where it is already moving.
+      if (s >= this.restLevel - SETUP_BAND) this.restMetrics = metrics;
       if (s < enter) {
         this.acc = {};
         this.views = { front: 0, side: 0, oblique: 0 };
         this.tStart = this.tLeft ?? tMs;
-        this.restAtStart = k * this.restLevel;
+        this.restAtStart = this.levelLeft;
+        this.startMetrics = this.restMetrics;
+        this.partial = !this.everRested;
         this.tFar = tMs;
         this.far = s;
         this.setPhase('out', events);
@@ -227,13 +244,14 @@ export class Session {
     if (s > exit) {
       const amplitude = enter - this.far;
       this.setPhase('rest', events);
-      if (amplitude < MIN_AMPLITUDE) return;
+      // A movement already under way when it was first seen has no set-up and no full first half: not judged.
+      if (amplitude < MIN_AMPLITUDE || this.partial) return;
       const view: View = this.views.side >= this.views.front ? 'side' : 'front';
       // The rep is closed when the signal crosses `exit`, a little short of the rest
       // level, so the return half is scaled up to the full range it was heading for.
-      const full = Math.max(this.restLevel, exit) - this.far;
+      const full = Math.max(this.restAtStart, exit) - this.far;
       const scale = Math.min(MAX_TIME_SCALE, full / (exit - this.far));
-      const stats: RepStats = { m: this.acc, outMs: this.tFar - this.tStart, backMs: (tMs - this.tFar) * scale, rest: this.restAtStart, view };
+      const stats: RepStats = { m: this.acc, outMs: this.tFar - this.tStart, backMs: (tMs - this.tFar) * scale, rest: k * this.restAtStart, start: this.startMetrics, view };
       this.restLevel = s;
       this.tLeft = tMs;
       const faults = faultsFor(ex, stats, false);

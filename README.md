@@ -53,35 +53,31 @@ A picture is judged as one moment: every check that does not need movement.
 
 ## Exercises and rules
 
-Angles are in degrees. Rules live in `src/exercises/index.ts`. Each threshold
-adds a margin to the published criterion, because joint angles estimated from
-one camera are approximate.
+Each exercise is one file in `src/exercises/library/`. The file holds the
+how-to text, the breathing pattern, the rules with their thresholds, the
+sources, and the list of faults the camera cannot see. The app shows all of
+that on the exercise's page under "What it checks and what it cannot see".
+To add an exercise, add a file: see
+[docs/adding-an-exercise.md](docs/adding-an-exercise.md).
 
-| Exercise | View | Fault | Rule | Basis |
-| --- | --- | --- | --- | --- |
-| Squat | side, front | Too shallow | thigh stays more than 15 above parallel | Myer 2014 |
-| | side | Folding forward | trunk leans more than 20 further forward than the shins | Myer 2014 |
-| | front | Knees caving | knee width under 80% of ankle width | Myer 2014 |
-| | any | Dropping | descent under 0.7 s, or shorter than the ascent | Myer 2014, relaxed |
-| Push-up | side | Hips sagging / too high | hips more than 7% of body length below, or 10% above, the shoulder-ankle line | ACE |
-| | side | Too shallow | elbow never under 100 | ACE |
-| | side | No lockout | elbow under 160 at the top | ACE |
-| Lunge | side | Too shallow | the more bent knee stays above 110 | heuristic |
-| | side | Leaning forward | torso more than 25 from upright | heuristic |
-| Overhead press | side | Leaning back | torso more than 15 from upright | heuristic |
-| | side, front | No lockout | elbow under 155 or arm under 150 of elevation at the top | heuristic |
-| Biceps curl | side | Swinging | torso rocks through more than 12 | heuristic |
-| | side, front | Elbows drifting | upper arm more than 35 from the torso | heuristic |
-| | side, front | Short range | elbow never under 60 | heuristic |
-| Plank | side | Hips sagging / too high | as for the push-up, held for 0.7 s | heuristic |
-| Rep exercises other than the squat | any | Lowering too fast | lowering phase under 0.6 to 0.7 s | heuristic |
+| Exercise | Checks | Sourced from |
+| --- | --- | --- |
+| Squat | depth, trunk against shins, knees caving, descent tempo | Myer 2014 |
+| Push-up | hips sagging or too high, depth, lockout | ACE protocol |
+| Deadlift | hips below knees or shoulders behind the bar at the start, legs straightening first, bar drifting away, lockout; leaning back (heuristic) | Sussex teaching points, Lee 2024 |
+| Bench press | grip wider than 1.5 shoulder widths; uneven arms, depth, lockout (heuristics) | Noteboom 2024 |
+| Lunge | depth, forward lean | heuristics |
+| Overhead press | leaning back, lockout | heuristics |
+| Biceps curl | swinging, elbows drifting, range | heuristics |
+| Plank | hips sagging or too high | heuristics |
 
-"Heuristic" means a common coaching rule with no source read for it yet.
-
-The screen says which checks are active from where you are standing and which
-are not visible from there.
+"Heuristic" means a common coaching rule with no source read for it yet; the
+app labels those rules as such. Each threshold adds a margin to the published
+criterion, because joint angles estimated from one camera are approximate.
 
 ### Sources
+
+Only documents that were read are listed. Copies of the quoted wording:
 
 **Myer GD, Kushner AM, Brent JL, et al. The back squat: a proposed assessment
 of functional deficits and technical factors that limit performance. Strength
@@ -108,14 +104,39 @@ the 'up' position" and "The chest touching the personal trainer's fist, a
 rolled towel, or a foam block" in the down position; "The hips and shoulders
 should be aligned (i.e., rigid trunk)".
 
+**University of Sussex Sport. Level Three: Barbell Deadlift.** Teaching
+points: "bar should be over mid foot"; "shoulders directly above the bar, hips
+higher than knees"; "keeping the bar close, back stays in the same position";
+"locking the knees and hips". Look out for: "leg fully extending with the back
+still parallel to the ground", "thoracic spine flexing", "heels coming off the
+floor", "knee and hip extension not at the same time".
+
+**Lee J, Kim H, Ko S, Chang E. Biomechanical and neuromuscular insights into
+deadlift variations. Exercise Science 33(2):109-114, 2024.** "athletes are
+advised to maintain a close proximity of the bar to the body throughout the
+exercise".
+
+**Noteboom L, Belli I, Hoozemans MJM, Seth A, Veeger HEJ, Van Der Helm FCT.
+Effects of bench press technique variations on musculoskeletal shoulder loads
+and potential injury risk. Frontiers in Physiology 15:1393235, 2024.**
+"narrower grip widths of < 1.5 BAW decreased acromioclavicular compression";
+"scapula retraction, as well as a grip width of < 1.5 BAW, decreased
+glenohumeral posterior shear force components and rotator cuff activity";
+"shoulder abduction angles were shown to have a smaller effect on the joint
+reaction forces than grip width and scapula pose" (so the app has no
+elbow-flare rule).
+
 ## What it cannot do
 
 - **Breathing is prompted, not measured.** A camera cannot see breathing
   reliably. The app shows the pattern for the exercise and says "breathe in"
   and "breathe out" in time with the phases of your rep (out on the effort).
 - **It cannot see the spine.** The model gives shoulders and hips, not the
-  curve between them, so a rounded lower back in a deadlift or squat is not
-  detected. That is why there is no deadlift yet.
+  curve between them, so a rounded back in a deadlift or squat is not
+  detected. The deadlift page says so first in its list of blind spots.
+- **Lying down is harder for the model.** Pose estimation is less reliable on
+  a lifter on a bench than on one standing; check that the drawn skeleton
+  matches your arms before trusting bench press cues.
 - **It cannot see grip, foot pressure, bar path or load.**
 - **Depth is estimated from one camera.** Stand 2 to 3 metres away with the
   phone upright and level, whole body in frame.
@@ -126,12 +147,17 @@ should be aligned (i.e., rigid trunk)".
 
 `tests/unit` builds stick figures with known joint angles and plays them
 through the engine: clean reps count with no faults, each fault is raised by
-the pose that has it and by no other, wobble at the top counts nothing, a body
-part out of frame blocks judgement, and a picture is judged without the motion
-checks. The live pipeline has been run in a browser on real photographs and a
-synthetic camera. The squat and push-up criteria come from the sources above;
-the margins added to them, and the rules marked heuristic, have not yet been
-validated against recorded sets of real lifters.
+the pose that has it, wobble at the top counts nothing, a movement already
+under way when first seen is not judged, a body part out of frame blocks
+judgement, and a picture is judged without the motion checks. A contract test
+holds every file in the library to the same requirements: unique ids, a cue
+and a reason for each check, sources that are both listed and used, and a list
+of blind spots.
+
+The live pipeline has been run in a browser on real photographs and a
+synthetic camera. The margins added to the sourced criteria, and the rules
+marked heuristic, have not yet been validated against recorded sets of real
+lifters.
 
 ## Licence
 

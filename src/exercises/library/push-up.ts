@@ -1,0 +1,67 @@
+import { defineExercise } from '../define';
+
+export default defineExercise({
+  id: 'push-up',
+  order: 20,
+  name: 'Push-up',
+  aliases: ['pushup', 'press-up', 'press up'],
+  kind: 'reps',
+  views: ['side'],
+  camera: 'Phone on the floor or low, side-on, 2 to 3 metres away, whole body from head to feet in frame.',
+  picture: 'The bottom of the push-up, taken from the side.',
+  howTo: [
+    'Hands under the shoulders, body in one line from head to heels.',
+    'Squeeze the glutes and brace the stomach.',
+    'Lower until the chest is just above the floor, elbows about 45 degrees from the body.',
+    'Push the floor away until the arms are straight.',
+  ],
+  breathing: 'Breathe in on the way down; breathe out as you push up.',
+  sources: [
+    {
+      id: 'ace-pushup',
+      citation: 'American Council on Exercise. Push-up Assessment Protocol.',
+      url: 'https://contentcdn.eacefitness.com/assets/certification/ace-answers/forms/pt/36_Push-up_Assessment_Protocol.pdf',
+    },
+  ],
+  cannotSee: ['Hand placement and how far the elbows flare out from the body.', 'Head and neck position.'],
+  required: ['shoulder', 'elbow', 'wrist', 'hip', 'ankle'],
+  ready: { test: (f) => f.torsoLean > 50, message: 'Get into the push-up position, side-on to the camera.' },
+  signal: (f) => f.elbow[f.near],
+  rest: 'high',
+  enter: 140,
+  exit: 150,
+  effort: 'back',
+  minLoweringMs: 600,
+  metrics: (f) => ({ elbow: f.elbow[f.near], hipSag: f.hipSag }),
+  checks: [
+    {
+      id: 'sag',
+      source: 'ace-pushup',
+      cue: 'Hips are sagging. Squeeze your glutes and brace.',
+      why: 'The hips dropped below the shoulder-to-ankle line, which loads the lower back.',
+      test: (s) => (s.m['hipSag']?.max ?? 0) > 0.07,
+    },
+    {
+      id: 'pike',
+      source: 'ace-pushup',
+      cue: 'Hips too high. Make one straight line.',
+      why: 'The hips rose above the shoulder-to-ankle line, which takes load off the chest and arms.',
+      test: (s) => (s.m['hipSag']?.min ?? 0) < -0.1,
+    },
+    {
+      id: 'depth',
+      source: 'ace-pushup',
+      cue: 'Lower. Chest closer to the floor.',
+      why: 'A complete push-up brings the chest to about a fist above the floor, roughly a right angle at the elbow. Your elbows did not bend past 100 degrees.',
+      test: (s) => (s.m['elbow']?.min ?? 0) > 100,
+    },
+    {
+      id: 'lockout',
+      source: 'ace-pushup',
+      cue: 'Straighten your arms fully at the top.',
+      why: 'A complete push-up starts and ends with full elbow extension. Your elbows were bent more than 20 degrees at the top.',
+      still: false,
+      test: (s) => s.rest < 160,
+    },
+  ],
+});

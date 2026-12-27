@@ -103,6 +103,17 @@ export class App {
         h('p', { class: 'muted' }, `For a picture, show: ${ex.picture.charAt(0).toLowerCase()}${ex.picture.slice(1)}`),
         this.voice.supported && h('label', { class: 'toggle' }, voiceToggle, ' Spoken cues'),
         videoInput, imageInput, status),
+      h('details', { class: 'panel' },
+        h('summary', {}, `What it checks (${ex.checks.length}) and what it cannot see`),
+        h('ul', { class: 'rules' }, ex.checks.map((c) => h('li', {},
+          h('strong', {}, c.cue), h('span', { class: 'why' }, c.why),
+          h('span', { class: 'tag' }, basisLabel(ex, c) + (c.views ? ` · ${c.views.join(' or ')} view only` : ''))))),
+        h('h2', {}, 'Cannot see'),
+        h('ul', {}, ex.cannotSee.map((t) => h('li', {}, t))),
+        ex.sources.length > 0 && h('h2', {}, 'Sources'),
+        ex.sources.length > 0 && h('ul', {}, ex.sources.map((src) => h('li', {},
+          h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer' }, src.citation),
+          ex.sourceNotes?.[src.id] ? h('span', { class: 'why' }, ex.sourceNotes[src.id]) : null)))),
     );
   }
 
@@ -308,6 +319,12 @@ export class App {
         h('button', { class: 'secondary', onclick: () => this.home() }, 'Change exercise')),
     );
   }
+}
+
+/** Says where a rule comes from: the short name of its source, or that it is a heuristic. */
+function basisLabel(ex: Exercise, c: Check): string {
+  const src = ex.sources.find((x) => x.id === c.source);
+  return src ? `Source: ${src.citation.split('.')[0]}` : 'Coaching heuristic, no source read';
 }
 
 function faultItem(c: Check, extra?: string): HTMLElement {

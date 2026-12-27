@@ -1,4 +1,4 @@
-import { angleBetween, jointAngle, mid, signedOffLine, sub, deg } from './geometry';
+import { angleBetween, jointAngle, len, mid, signedOffLine, sub, deg } from './geometry';
 import { LM, idx, type Joint, type Pose, type Pt, type Side } from './landmarks';
 
 export type View = 'front' | 'side' | 'oblique';
@@ -28,6 +28,16 @@ export interface Features {
   kneeOverAnkle: number;
   /** Elbow separation divided by shoulder separation (meaningful in front view). */
   elbowOverShoulder: number;
+  /** Which way the body faces along the image's horizontal axis, +1 or -1 (meaningful in side view). */
+  facing: number;
+  /** Torso lean with a direction: positive forward (the way the body faces), negative backward. Side view. */
+  torsoLeanSigned: number;
+  /** How far the near wrist is ahead of the middle of the near foot, in shin lengths. Side view. */
+  wristAheadOfMidfoot: number;
+  /** How far the near shoulder is ahead of the near wrist, in shin lengths. Side view. */
+  shoulderAheadOfWrist: number;
+  /** Distance between the wrists divided by the distance between the shoulders, measured in 3D. */
+  gripWidth: number;
 }
 
 const SIDES: readonly Side[] = ['left', 'right'];
@@ -60,6 +70,16 @@ export function computeFeatures(pose: Pose): Features {
     return l === 0 ? NaN : deg(Math.asin(Math.min(1, Math.max(-1, t.y / l))));
   });
 
+  // Facing: toes point the way the body faces; if the foot is not seen, the nose is ahead of the shoulders.
+  const heel = p(near === 'left' ? LM.lHeel : LM.rHeel);
+  const toe = p(near === 'left' ? LM.lFoot : LM.rFoot);
+  const footSeen = heel.v >= 0.5 && toe.v >= 0.5;
+  const facing = Math.sign(footSeen ? toe.x - heel.x : p(LM.nose).x - midShoulder.x) || 1;
+  const shinLen = len(sub(j(near, 'knee'), j(near, 'ankle')));
+  const inShins = (dx: number): number => (shinLen > 1e-6 ? (dx * facing) / shinLen : NaN);
+  const midfootX = footSeen ? (heel.x + toe.x) / 2 : j(near, 'ankle').x;
+  const dist = (a: number, b: number): number => len(sub(p(a), p(b)));
+
   const sep = (a: number, b: number): number => Math.abs(p(a).x - p(b).x);
   const ratio = (num: number, den: number): number => (den > 1e-6 ? num / den : NaN);
 
@@ -77,6 +97,11 @@ export function computeFeatures(pose: Pose): Features {
     hipSag: signedOffLine(j(near, 'shoulder'), j(near, 'ankle'), j(near, 'hip')),
     kneeOverAnkle: ratio(sep(LM.lKnee, LM.rKnee), sep(LM.lAnkle, LM.rAnkle)),
     elbowOverShoulder: ratio(sep(LM.lElbow, LM.rElbow), sep(LM.lShoulder, LM.rShoulder)),
+    facing,
+    torsoLeanSigned: torsoLean * (Math.sign((midShoulder.x - midHip.x) * facing) || 1),
+    wristAheadOfMidfoot: inShins(j(near, 'wrist').x - midfootX),
+    shoulderAheadOfWrist: inShins(j(near, 'shoulder').x - j(near, 'wrist').x),
+    gripWidth: ratio(dist(LM.lWrist, LM.rWrist), dist(LM.lShoulder, LM.rShoulder)),
   };
 }
 

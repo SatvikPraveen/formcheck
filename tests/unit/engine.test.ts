@@ -3,7 +3,7 @@ import { Session, activeChecks, evaluateStill } from '../../src/engine/session';
 import { EXERCISES, findExercises } from '../../src/exercises';
 import type { Exercise } from '../../src/engine/types';
 import { computeFeatures } from '../../src/pose/features';
-import { build, lerp, play, prone, standing, type BuildOpts } from './figure';
+import { build, lerp, play, prone, standing, supine, type BuildOpts } from './figure';
 
 const ex = (id: string): Exercise => {
   const e = EXERCISES.find((x) => x.id === id);
@@ -31,6 +31,42 @@ describe('features', () => {
     expect(computeFeatures(build(prone(170, 0))).hipSag).toBeCloseTo(0, 3);
     expect(computeFeatures(build(prone(170, 0.1))).hipSag).toBeCloseTo(0.1, 3);
     expect(computeFeatures(build(prone(170, -0.12))).hipSag).toBeCloseTo(-0.12, 3);
+  });
+});
+
+describe('side-view measurements', () => {
+  it('knows which way the body faces and signs the lean by it', () => {
+    const fwd = computeFeatures(build(standing({ torso: 20 })));
+    expect(fwd.facing).toBe(1);
+    expect(fwd.torsoLeanSigned).toBeCloseTo(20, 5);
+    expect(computeFeatures(build(standing({ torso: -12 }))).torsoLeanSigned).toBeCloseTo(-12, 5);
+  });
+  it('measures the hands against the middle of the foot in shin lengths', () => {
+    // Arms hanging straight down from upright shoulders: wrists sit over the ankle, 0.075 m behind mid-foot.
+    const f = computeFeatures(build(standing({ arm: 0, elbow: 180 })));
+    expect(f.wristAheadOfMidfoot).toBeCloseTo(-0.075 / 0.45, 3);
+    expect(f.shoulderAheadOfWrist).toBeCloseTo(0, 3);
+  });
+  it('measures grip width in shoulder widths', () => {
+    // The figure's wrists are 0.44 m apart and its shoulders 0.40 m.
+    expect(computeFeatures(build(standing())).gripWidth).toBeCloseTo(1.1, 2);
+  });
+});
+
+describe('rep bookkeeping', () => {
+  it('does not judge a movement that was already under way when first seen', () => {
+    const s = new Session(ex('squat'));
+    // The recording starts at the bottom of a squat: the stand-up is half a rep and counts for nothing.
+    for (let i = 0; i <= 30; i++) s.update(squatAt()(1 - i / 30), i * 33);
+    expect(s.reps).toHaveLength(0);
+    play(s, squatAt());
+    expect(s.reps).toHaveLength(1);
+  });
+  it('records the set-up position each rep started from', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt());
+    expect(s.reps[0]?.stats.start['knee']).toBeCloseTo(180, 0);
+    expect(s.reps[0]?.stats.rest).toBeCloseTo(180, 0);
   });
 });
 
@@ -177,6 +213,93 @@ describe('lunge', () => {
     const shallow = new Session(ex('lunge'));
     play(shallow, (d) => build(standing({ shin: 15 * d, thigh: 45 * d, torso: 5 })));
     expect(ids(shallow)).toEqual([['depth']]);
+  });
+});
+
+describe('deadlift', () => {
+  interface Lift { shin?: number; thigh?: number; torso?: number; topTorso?: number; topThigh?: number; swing?: number; legsFirst?: boolean }
+  // d = 0 on the floor, d = 1 standing. The arms hang straight down throughout unless `swing` pushes the bar forward.
+  const lift = (o: Lift = {}) => (d: number) => {
+    const legs = o.legsFirst ? Math.min(1, d * 2) : d;
+    const back = o.legsFirst ? Math.max(0, d * 2 - 1) : d;
+    const torso = lerp(o.torso ?? 55, o.topTorso ?? 0, back);
+    return build(standing({
+      shin: lerp(o.shin ?? 15, 0, legs),
+      thigh: lerp(o.thigh ?? 60, o.topThigh ?? 0, legs),
+      torso,
+      arm: torso + (o.swing ?? 0) * Math.sin(Math.PI * d),
+      elbow: 180,
+    }));
+  };
+  const run = (o: Lift = {}): string[][] => {
+    const s = new Session(ex('deadlift'));
+    play(s, lift(o), { reps: 2 });
+    return ids(s);
+  };
+  it('counts clean lifts from the floor', () => {
+    expect(run()).toEqual([[], []]);
+  });
+  it('flags a set-up with the hips below the knees', () => {
+    expect(run({ shin: 30, thigh: 95, torso: 30 })).toEqual([['hips-low'], ['hips-low']]);
+  });
+  it('flags the legs straightening before the back comes up', () => {
+    // The stick figure keeps its hips over its feet, so a bent-over torso on straight legs also carries
+    // the bar forward. The spoken cue is the first fault, and that must be the hips.
+    const faults = run({ legsFirst: true });
+    expect(faults.map((f) => f[0])).toEqual(['hips-shoot', 'hips-shoot']);
+    expect(run().flat()).not.toContain('hips-shoot');
+  });
+  it('flags the bar drifting away from the legs', () => {
+    expect(run({ swing: 25 })).toEqual([['bar-away'], ['bar-away']]);
+  });
+  it('flags stopping short of lockout', () => {
+    expect(run({ topTorso: 20, topThigh: 15 })).toEqual([['lockout'], ['lockout']]);
+  });
+  it('flags leaning back at the top', () => {
+    expect(run({ topTorso: -14 })).toEqual([['lean-back'], ['lean-back']]);
+  });
+  it('counts nothing when the lifter only stands with the bar', () => {
+    const s = new Session(ex('deadlift'));
+    play(s, () => lift()(1), { reps: 2 });
+    expect(s.reps).toHaveLength(0);
+  });
+  it('judges the set-up from a picture of the start position', () => {
+    expect(evaluateStill(ex('deadlift'), lift()(0)).faults).toEqual([]);
+    expect(evaluateStill(ex('deadlift'), lift({ shin: 30, thigh: 95, torso: 30 })(0)).faults.map((c) => c.id)).toEqual(['hips-low']);
+  });
+});
+
+describe('bench press', () => {
+  const press = (bottom = 85, gripHalf = 0.26, lag = 0, top = 175) => (d: number) => supine(lerp(top, bottom, d), gripHalf, lag * d);
+  const run = (pose: (d: number) => ReturnType<typeof supine>): string[][] => {
+    const s = new Session(ex('bench-press'));
+    play(s, pose, { reps: 2 });
+    return ids(s);
+  };
+  it('reads elbow angle and grip width from a lifter lying down', () => {
+    const f = computeFeatures(supine(90));
+    expect(f.elbow.left).toBeCloseTo(90, 5);
+    expect(f.elbow.right).toBeCloseTo(90, 5);
+    expect(f.gripWidth).toBeCloseTo(1.3, 5);
+    expect(f.torsoLean).toBeCloseTo(90, 5);
+  });
+  it('counts clean reps at a 1.3 shoulder-width grip', () => {
+    expect(run(press())).toEqual([[], []]);
+  });
+  it('flags a grip of two shoulder widths, and not one of one and a half', () => {
+    expect(run(press(85, 0.4))).toEqual([['grip-wide'], ['grip-wide']]);
+    expect(run(press(85, 0.3))).toEqual([[], []]);
+  });
+  it('flags one arm lagging, a short range and a missing lockout', () => {
+    expect(run(press(85, 0.26, 35)).map((f) => f[0])).toEqual(['uneven', 'uneven']);
+    expect(run(press(115))).toEqual([['depth'], ['depth']]);
+    expect(run(press(85, 0.26, 0, 152))).toEqual([['lockout'], ['lockout']]);
+  });
+  it('does not judge a lifter who is standing', () => {
+    const s = new Session(ex('bench-press'));
+    play(s, (d) => build(standing({ arm: 90, elbow: lerp(170, 80, d) })));
+    expect(s.reps).toHaveLength(0);
+    expect(s.blocked).toMatch(/Lie back/);
   });
 });
 

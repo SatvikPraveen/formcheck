@@ -33,6 +33,13 @@ export function build(j: Joints, o: BuildOpts = {}): Pt[] {
     shoulder: [LM.lShoulder, LM.rShoulder], elbow: [LM.lElbow, LM.rElbow], wrist: [LM.lWrist, LM.rWrist],
     hip: [LM.lHip, LM.rHip], knee: [LM.lKnee, LM.rKnee], ankle: [LM.lAnkle, LM.rAnkle],
   };
+  // Feet point the way the figure faces (+x), and the head sits ahead of the shoulders.
+  const footV = o.hide?.includes('ankle') ? 0.1 : 1;
+  put(LM.lHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, -half.ankle, footV);
+  put(LM.rHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, half.ankle, footV);
+  put(LM.lFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, -half.ankle, footV);
+  put(LM.rFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, half.ankle, footV);
+  put(LM.nose, { x: j.shoulder.x + 0.08, y: j.shoulder.y - 0.2 }, 0, 1);
   for (const key of Object.keys(ids) as (keyof Joints)[]) {
     const hidden = o.hide?.includes(key) ?? false;
     put(ids[key][0], j[key], -half[key], hidden ? 0.1 : 1);
@@ -79,6 +86,38 @@ export function prone(elbowAngle: number, sag = 0): Joints {
   const elbow = add(shoulder, { x: 0, y: 1 }, 0.3);
   const wrist = add(elbow, rot({ x: 0, y: -1 }, elbowAngle), 0.28);
   return { shoulder, elbow, wrist, hip, knee, ankle };
+}
+
+/**
+ * A lifter lying on a bench, head towards +x, holding a bar of fixed width, built directly in 3D.
+ * `elbow` is the elbow angle; `gripHalf` is half the distance between the hands in metres (shoulders
+ * are 0.40 m apart, so 0.26 is a 1.3 shoulder-width grip); `lag` bends the right elbow further.
+ */
+export function supine(elbow: number, gripHalf = 0.26, lag = 0): Pt[] {
+  const pose: Pt[] = Array.from({ length: LM_COUNT }, () => ({ x: 0, y: 0, z: 0, v: 1 }));
+  const set = (i: number, x: number, y: number, z: number): void => void (pose[i] = { x, y, z, v: 1 });
+  const UPPER = 0.3, FORE = 0.28, HALF_SHOULDER = 0.2, BENCH = -0.45;
+  const side = (s: -1 | 1, ids: readonly number[], angle: number): void => {
+    const [sh, el, wr, hip, knee, ankle, heel, toe] = ids as [number, number, number, number, number, number, number, number];
+    // Two-link arm in the plane across the bench: the hand is on the bar, the elbow bends outwards.
+    const reach = Math.sqrt(UPPER ** 2 + FORE ** 2 - 2 * UPPER * FORE * Math.cos(rad(angle)));
+    const out = gripHalf - HALF_SHOULDER;
+    const up = Math.sqrt(reach ** 2 - out ** 2);
+    const atShoulder = Math.acos((UPPER ** 2 + reach ** 2 - FORE ** 2) / (2 * UPPER * reach));
+    const dir = Math.atan2(out, up) + atShoulder;
+    set(sh, 0.5, BENCH, s * HALF_SHOULDER);
+    set(el, 0.5, BENCH - UPPER * Math.cos(dir), s * (HALF_SHOULDER + UPPER * Math.sin(dir)));
+    set(wr, 0.5, BENCH - up, s * gripHalf);
+    set(hip, 0, BENCH, s * 0.15);
+    set(knee, -0.45, BENCH, s * 0.15);
+    set(ankle, -0.45, 0, s * 0.15);
+    set(heel, -0.5, 0, s * 0.15);
+    set(toe, -0.3, 0, s * 0.15);
+  };
+  side(-1, [LM.lShoulder, LM.lElbow, LM.lWrist, LM.lHip, LM.lKnee, LM.lAnkle, LM.lHeel, LM.lFoot], elbow);
+  side(1, [LM.rShoulder, LM.rElbow, LM.rWrist, LM.rHip, LM.rKnee, LM.rAnkle, LM.rHeel, LM.rFoot], elbow - lag);
+  set(LM.nose, 0.72, -0.5, 0);
+  return pose;
 }
 
 export interface RunOpts { reps?: number; outMs?: number; backMs?: number; pauseMs?: number; fps?: number }
