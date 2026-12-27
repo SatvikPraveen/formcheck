@@ -216,6 +216,59 @@ describe('lunge', () => {
   });
 });
 
+describe('deadlift', () => {
+  interface Lift { shin?: number; thigh?: number; torso?: number; topTorso?: number; topThigh?: number; swing?: number; legsFirst?: boolean }
+  // d = 0 on the floor, d = 1 standing. The arms hang straight down throughout unless `swing` pushes the bar forward.
+  const lift = (o: Lift = {}) => (d: number) => {
+    const legs = o.legsFirst ? Math.min(1, d * 2) : d;
+    const back = o.legsFirst ? Math.max(0, d * 2 - 1) : d;
+    const torso = lerp(o.torso ?? 55, o.topTorso ?? 0, back);
+    return build(standing({
+      shin: lerp(o.shin ?? 15, 0, legs),
+      thigh: lerp(o.thigh ?? 60, o.topThigh ?? 0, legs),
+      torso,
+      arm: torso + (o.swing ?? 0) * Math.sin(Math.PI * d),
+      elbow: 180,
+    }));
+  };
+  const run = (o: Lift = {}): string[][] => {
+    const s = new Session(ex('deadlift'));
+    play(s, lift(o), { reps: 2 });
+    return ids(s);
+  };
+  it('counts clean lifts from the floor', () => {
+    expect(run()).toEqual([[], []]);
+  });
+  it('flags a set-up with the hips below the knees', () => {
+    expect(run({ shin: 30, thigh: 95, torso: 30 })).toEqual([['hips-low'], ['hips-low']]);
+  });
+  it('flags the legs straightening before the back comes up', () => {
+    // The stick figure keeps its hips over its feet, so a bent-over torso on straight legs also carries
+    // the bar forward. The spoken cue is the first fault, and that must be the hips.
+    const faults = run({ legsFirst: true });
+    expect(faults.map((f) => f[0])).toEqual(['hips-shoot', 'hips-shoot']);
+    expect(run().flat()).not.toContain('hips-shoot');
+  });
+  it('flags the bar drifting away from the legs', () => {
+    expect(run({ swing: 25 })).toEqual([['bar-away'], ['bar-away']]);
+  });
+  it('flags stopping short of lockout', () => {
+    expect(run({ topTorso: 20, topThigh: 15 })).toEqual([['lockout'], ['lockout']]);
+  });
+  it('flags leaning back at the top', () => {
+    expect(run({ topTorso: -14 })).toEqual([['lean-back'], ['lean-back']]);
+  });
+  it('counts nothing when the lifter only stands with the bar', () => {
+    const s = new Session(ex('deadlift'));
+    play(s, () => lift()(1), { reps: 2 });
+    expect(s.reps).toHaveLength(0);
+  });
+  it('judges the set-up from a picture of the start position', () => {
+    expect(evaluateStill(ex('deadlift'), lift()(0)).faults).toEqual([]);
+    expect(evaluateStill(ex('deadlift'), lift({ shin: 30, thigh: 95, torso: 30 })(0)).faults.map((c) => c.id)).toEqual(['hips-low']);
+  });
+});
+
 describe('plank', () => {
   it('times the hold and reports a sag once, after it persists', () => {
     const s = new Session(ex('plank'));
