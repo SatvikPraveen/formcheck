@@ -33,6 +33,13 @@ export function build(j: Joints, o: BuildOpts = {}): Pt[] {
     shoulder: [LM.lShoulder, LM.rShoulder], elbow: [LM.lElbow, LM.rElbow], wrist: [LM.lWrist, LM.rWrist],
     hip: [LM.lHip, LM.rHip], knee: [LM.lKnee, LM.rKnee], ankle: [LM.lAnkle, LM.rAnkle],
   };
+  // Feet point the way the figure faces (+x), and the head sits ahead of the shoulders.
+  const footV = o.hide?.includes('ankle') ? 0.1 : 1;
+  put(LM.lHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, -half.ankle, footV);
+  put(LM.rHeel, { x: j.ankle.x - 0.05, y: j.ankle.y }, half.ankle, footV);
+  put(LM.lFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, -half.ankle, footV);
+  put(LM.rFoot, { x: j.ankle.x + 0.2, y: j.ankle.y }, half.ankle, footV);
+  put(LM.nose, { x: j.shoulder.x + 0.08, y: j.shoulder.y - 0.2 }, 0, 1);
   for (const key of Object.keys(ids) as (keyof Joints)[]) {
     const hidden = o.hide?.includes(key) ?? false;
     put(ids[key][0], j[key], -half[key], hidden ? 0.1 : 1);

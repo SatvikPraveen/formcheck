@@ -34,6 +34,42 @@ describe('features', () => {
   });
 });
 
+describe('side-view measurements', () => {
+  it('knows which way the body faces and signs the lean by it', () => {
+    const fwd = computeFeatures(build(standing({ torso: 20 })));
+    expect(fwd.facing).toBe(1);
+    expect(fwd.torsoLeanSigned).toBeCloseTo(20, 5);
+    expect(computeFeatures(build(standing({ torso: -12 }))).torsoLeanSigned).toBeCloseTo(-12, 5);
+  });
+  it('measures the hands against the middle of the foot in shin lengths', () => {
+    // Arms hanging straight down from upright shoulders: wrists sit over the ankle, 0.075 m behind mid-foot.
+    const f = computeFeatures(build(standing({ arm: 0, elbow: 180 })));
+    expect(f.wristAheadOfMidfoot).toBeCloseTo(-0.075 / 0.45, 3);
+    expect(f.shoulderAheadOfWrist).toBeCloseTo(0, 3);
+  });
+  it('measures grip width in shoulder widths', () => {
+    // The figure's wrists are 0.44 m apart and its shoulders 0.40 m.
+    expect(computeFeatures(build(standing())).gripWidth).toBeCloseTo(1.1, 2);
+  });
+});
+
+describe('rep bookkeeping', () => {
+  it('does not judge a movement that was already under way when first seen', () => {
+    const s = new Session(ex('squat'));
+    // The recording starts at the bottom of a squat: the stand-up is half a rep and counts for nothing.
+    for (let i = 0; i <= 30; i++) s.update(squatAt()(1 - i / 30), i * 33);
+    expect(s.reps).toHaveLength(0);
+    play(s, squatAt());
+    expect(s.reps).toHaveLength(1);
+  });
+  it('records the set-up position each rep started from', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt());
+    expect(s.reps[0]?.stats.start['knee']).toBeCloseTo(180, 0);
+    expect(s.reps[0]?.stats.rest).toBeCloseTo(180, 0);
+  });
+});
+
 describe('squat', () => {
   it('counts clean reps with no faults and cues breathing by phase', () => {
     const s = new Session(ex('squat'));

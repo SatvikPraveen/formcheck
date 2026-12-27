@@ -16,6 +16,8 @@ export interface RepStats {
   backMs: number;
   /** The driving angle at rest just before the rep, in degrees. NaN for a picture or a hold. */
   rest: number;
+  /** Every metric as it was in the rest position just before the rep: the set-up. Empty for a picture or a hold. */
+  start: Metrics;
   view: View;
 }
 
@@ -40,8 +42,8 @@ interface ExerciseBase {
   name: string;
   /** Other names people type for it. */
   aliases: readonly string[];
-  /** Views the rules were written for. The first is the recommended one. */
-  views: readonly ('front' | 'side')[];
+  /** Views the rules were written for. The first is the recommended one. 'oblique' = a diagonal camera is fine. */
+  views: readonly View[];
   /** Where to put the camera. */
   camera: string;
   /** Which moment of the movement a picture should show. */
