@@ -10,6 +10,8 @@ sent anywhere.** The pose model and its runtime are served from the app's own
 origin, and the page's Content Security Policy allows connections to that
 origin only.
 
+Live: **https://satvikpraveen.github.io/formcheck/** (open it on your phone; the camera works there because the page is served over HTTPS).
+
 ## Run it
 
 ```sh
