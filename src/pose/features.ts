@@ -18,6 +18,8 @@ export interface Features {
   shoulder: Record<Side, number>;
   /** Torso (mid-hip to mid-shoulder) angle from vertical: 0 upright, 90 horizontal. */
   torsoLean: number;
+  /** Shin (ankle to knee) angle from vertical: 0 upright. */
+  shin: Record<Side, number>;
   /** Thigh angle from horizontal: 90 standing, 0 with the thigh parallel to the floor, negative below parallel. */
   thigh: Record<Side, number>;
   /** Hip offset from the shoulder-ankle line as a fraction of its length; positive = hips below the line. */
@@ -70,6 +72,7 @@ export function computeFeatures(pose: Pose): Features {
     elbow: both((s) => jointAngle(j(s, 'shoulder'), j(s, 'elbow'), j(s, 'wrist'))),
     shoulder: both((s) => jointAngle(j(s, 'elbow'), j(s, 'shoulder'), j(s, 'hip'))),
     torsoLean,
+    shin: both((s) => angleBetween(sub(j(s, 'knee'), j(s, 'ankle')), { x: 0, y: -1, z: 0 })),
     thigh,
     hipSag: signedOffLine(j(near, 'shoulder'), j(near, 'ankle'), j(near, 'hip')),
     kneeOverAnkle: ratio(sep(LM.lKnee, LM.rKnee), sep(LM.lAnkle, LM.rAnkle)),

@@ -2,10 +2,12 @@ import type { Features } from '../pose/features';
 import type { Exercise } from '../engine/types';
 
 /**
- * The rules. Every threshold is a coaching heuristic applied to angles
- * estimated from a camera, not a measurement: see the README for what each
- * one means and what the camera cannot see (spine curvature, grip, foot
- * pressure, bar path).
+ * The rules. Squat criteria follow Myer et al. 2014 (Strength and Conditioning
+ * Journal 36(6)), the push-up follows the ACE push-up assessment protocol; the
+ * README quotes both and marks the rules that have no such source. Each
+ * threshold adds a margin to the published criterion because joint angles
+ * estimated from one camera are approximate. The camera cannot see spine
+ * curvature, grip, foot pressure or bar path.
  */
 
 /** Side view reads the side the camera sees; front view averages both. */
@@ -26,35 +28,49 @@ const squat: Exercise = {
     'Go down until the hips reach knee height, chest up.',
     'Drive through the whole foot to stand.',
   ],
-  breathing: 'Breathe in at the top and on the way down; breathe out as you stand up.',
+  breathing:
+    'With a load on your back: take a big breath in at the top (about 80 percent of a full breath), hold it and brace your trunk as you go down, and breathe out as you come up past the hardest point. With bodyweight or a light load: breathe in on the way down and out on the way up. If you have high blood pressure or a heart condition, do not hold your breath.',
   required: ['shoulder', 'hip', 'knee', 'ankle'],
   signal: (f) => pick(f, f.knee),
   rest: 'high',
   enter: 140,
   exit: 155,
   effort: 'back',
-  minLoweringMs: 700,
-  metrics: (f) => ({ knee: pick(f, f.knee), thigh: pick(f, f.thigh), torsoLean: f.torsoLean, kneeOverAnkle: f.kneeOverAnkle }),
+  minLoweringMs: 0, // the squat has its own tempo rule below
+  metrics: (f) => ({
+    knee: pick(f, f.knee),
+    thigh: pick(f, f.thigh),
+    torsoLean: f.torsoLean,
+    trunkOverShin: f.torsoLean - pick(f, f.shin),
+    kneeOverAnkle: f.kneeOverAnkle,
+  }),
   checks: [
     {
       id: 'depth',
       cue: 'Go deeper. Hips down to knee height.',
-      why: 'The thighs stayed more than 15 degrees above parallel, so the hips and glutes did little of the work.',
+      why: 'The standard is the tops of the thighs at least parallel to the ground. Yours stayed more than 15 degrees above that.',
       test: (s) => (s.m['thigh']?.min ?? 0) > 15,
     },
     {
       id: 'chest',
       cue: 'Chest up. You are folding forward.',
-      why: 'The torso leaned more than 55 degrees from upright, which shifts the load from the legs to the lower back.',
+      why: 'Seen from the side the trunk should stay parallel to the shins. Yours leaned more than 20 degrees further forward than the shins, which raises the shear load on the lower back.',
       views: ['side'],
-      test: (s) => (s.m['torsoLean']?.max ?? 0) > 55,
+      test: (s) => (s.m['trunkOverShin']?.max ?? 0) > 20,
     },
     {
       id: 'knees',
       cue: 'Push your knees out over your toes.',
-      why: 'The knees came closer together than 80 percent of the distance between the feet.',
+      why: 'The knees should track over the toes and not move inside the ankles. Yours came closer together than 80 percent of the distance between your ankles.',
       views: ['front'],
       test: (s) => (s.m['kneeOverAnkle']?.min ?? 1) < 0.8,
+    },
+    {
+      id: 'tempo',
+      cue: 'Control the way down. Lower more slowly than you stand up.',
+      why: 'The guideline is a descent at least twice as long as the ascent. This is flagged when the descent took under 0.7 seconds or was shorter than the ascent.',
+      still: false,
+      test: (s) => s.outMs < 700 || s.outMs < s.backMs,
     },
   ],
 };
@@ -99,8 +115,15 @@ const pushUp: Exercise = {
     {
       id: 'depth',
       cue: 'Lower. Chest closer to the floor.',
-      why: 'The elbows did not bend past 100 degrees, so the rep covered only part of the range.',
+      why: 'A complete push-up brings the chest to about a fist above the floor, roughly a right angle at the elbow. Your elbows did not bend past 100 degrees.',
       test: (s) => (s.m['elbow']?.min ?? 0) > 100,
+    },
+    {
+      id: 'lockout',
+      cue: 'Straighten your arms fully at the top.',
+      why: 'A complete push-up starts and ends with full elbow extension. Your elbows were bent more than 20 degrees at the top.',
+      still: false,
+      test: (s) => s.rest < 160,
     },
   ],
 };

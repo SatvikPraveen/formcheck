@@ -59,7 +59,7 @@ function faultsFor(ex: Exercise, stats: RepStats, still: boolean): Check[] {
     if (c.views && !c.views.includes(stats.view)) continue;
     if (c.test(stats)) out.push(c);
   }
-  if (!still && ex.kind === 'reps') {
+  if (!still && ex.kind === 'reps' && ex.minLoweringMs > 0) {
     const lowering = ex.effort === 'back' ? stats.outMs : stats.backMs;
     if (lowering < ex.minLoweringMs) out.push(TEMPO);
   }
@@ -69,7 +69,7 @@ function faultsFor(ex: Exercise, stats: RepStats, still: boolean): Check[] {
 /** Checks that will be judged in the given view, for showing the user what is and is not being watched. */
 export function activeChecks(ex: Exercise, view: View, still: boolean): Check[] {
   const list = ex.checks.filter((c) => (!c.views || c.views.includes(view)) && !(still && c.still === false));
-  return !still && ex.kind === 'reps' ? [...list, TEMPO] : list;
+  return !still && ex.kind === 'reps' && ex.minLoweringMs > 0 ? [...list, TEMPO] : list;
 }
 
 const point = (m: Metrics): Record<string, Range> =>
@@ -89,7 +89,7 @@ export function evaluateStill(ex: Exercise, pose: Pose): StillResult {
   const g = gate(ex, pose);
   if (!g.ok) return { ok: false, message: g.message, view: g.f.view, faults: [], passed: [], metrics: {} };
   const metrics = ex.metrics(g.f);
-  const stats: RepStats = { m: point(metrics), outMs: 0, backMs: 0, view: g.f.view };
+  const stats: RepStats = { m: point(metrics), outMs: 0, backMs: 0, rest: NaN, view: g.f.view };
   const faults = faultsFor(ex, stats, true);
   const passed = activeChecks(ex, g.f.view, true).filter((c) => !faults.includes(c));
   return { ok: true, message: '', view: g.f.view, faults, passed, metrics };
@@ -124,6 +124,7 @@ export class Session {
   private far = 0;
   private restLevel = -Infinity;
   private tLeft: number | null = null;
+  private restAtStart = NaN;
   private tPrev: number | null = null;
   private faultSince = new Map<string, number>();
   private reported = new Set<string>();
@@ -157,7 +158,7 @@ export class Session {
   }
 
   private hold(metrics: Metrics, view: View, tMs: number, dt: number, events: SessionEvent[]): void {
-    const faults = faultsFor(this.ex, { m: point(metrics), outMs: 0, backMs: 0, view }, true);
+    const faults = faultsFor(this.ex, { m: point(metrics), outMs: 0, backMs: 0, rest: NaN, view }, true);
     const ids = new Set(faults.map((c) => c.id));
     for (const id of [...this.faultSince.keys()]) {
       if (!ids.has(id)) {
@@ -198,6 +199,7 @@ export class Session {
         this.acc = {};
         this.views = { front: 0, side: 0, oblique: 0 };
         this.tStart = this.tLeft ?? tMs;
+        this.restAtStart = k * this.restLevel;
         this.tFar = tMs;
         this.far = s;
         this.setPhase('out', events);
@@ -231,7 +233,7 @@ export class Session {
       // level, so the return half is scaled up to the full range it was heading for.
       const full = Math.max(this.restLevel, exit) - this.far;
       const scale = Math.min(MAX_TIME_SCALE, full / (exit - this.far));
-      const stats: RepStats = { m: this.acc, outMs: this.tFar - this.tStart, backMs: (tMs - this.tFar) * scale, view };
+      const stats: RepStats = { m: this.acc, outMs: this.tFar - this.tStart, backMs: (tMs - this.tFar) * scale, rest: this.restAtStart, view };
       this.restLevel = s;
       this.tLeft = tMs;
       const faults = faultsFor(ex, stats, false);

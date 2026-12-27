@@ -14,6 +14,8 @@ export interface RepStats {
   /** Time from leaving the rest position to the far point, and from there back, in ms. Zero for a picture. */
   outMs: number;
   backMs: number;
+  /** The driving angle at rest just before the rep, in degrees. NaN for a picture or a hold. */
+  rest: number;
   view: View;
 }
 
@@ -69,7 +71,7 @@ export interface RepExercise extends ExerciseBase {
   exit: number;
   /** Which half of the rep is the hard one: 'out' = leaving rest, 'back' = returning. Exhale on it. */
   effort: 'out' | 'back';
-  /** Lowering faster than this is flagged, in ms. */
+  /** Lowering faster than this is flagged, in ms. Zero when the exercise has its own tempo rule. */
   minLoweringMs: number;
 }
 

@@ -22,6 +22,8 @@ function devOnlyCsp(): Plugin {
 // allow camera access on a secure origin, and a phone reaching the laptop by
 // IP address is not one unless the page is served over TLS.
 export default defineConfig(({ mode }) => ({
+  // GitHub Pages serves the app under /<repo>/; the deploy workflow sets this.
+  base: process.env['FORMCHECK_BASE'] ?? '/',
   plugins: [devOnlyCsp(), ...(mode === 'phone' ? [basicSsl()] : [])],
   build: { target: 'es2022', assetsInlineLimit: 0, sourcemap: false },
   server: { port: 5183 },

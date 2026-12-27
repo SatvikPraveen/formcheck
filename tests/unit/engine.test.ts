@@ -57,6 +57,20 @@ describe('squat', () => {
     play(s, squatAt(), { outMs: 300 });
     expect(ids(s)).toEqual([['tempo']]);
   });
+  it('flags a descent shorter than the ascent, even a slow one', () => {
+    const s = new Session(ex('squat'));
+    play(s, squatAt(), { outMs: 900, backMs: 1800 });
+    expect(ids(s)).toEqual([['tempo']]);
+  });
+  it('judges the trunk against the shins, not against vertical', () => {
+    // The same 50 degree lean is fine over shins at 35 degrees and a fault over upright shins.
+    const matched = new Session(ex('squat'));
+    play(matched, (d) => build(standing({ shin: 35 * d, thigh: 95 * d, torso: 50 * d })));
+    expect(ids(matched)).toEqual([[]]);
+    const upright = new Session(ex('squat'));
+    play(upright, (d) => build(standing({ shin: 10 * d, thigh: 95 * d, torso: 50 * d })));
+    expect(ids(upright)).toEqual([['chest']]);
+  });
   it('flags knees caving in, from the front only', () => {
     const front = new Session(ex('squat'));
     play(front, squatAt(95, 40, { view: 'front', kneeHalf: 0.09 }));
@@ -99,6 +113,11 @@ describe('push-up', () => {
       play(s, pose);
       expect(ids(s)).toEqual([[want]]);
     }
+  });
+  it('flags arms left bent at the top', () => {
+    const s = new Session(ex('push-up'));
+    play(s, (d) => build(prone(lerp(153, 80, d))));
+    expect(ids(s)).toEqual([['lockout']]);
   });
   it('does not count arm bends done standing', () => {
     const s = new Session(ex('push-up'));
