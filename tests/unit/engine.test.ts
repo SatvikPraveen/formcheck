@@ -3,7 +3,7 @@ import { Session, activeChecks, evaluateStill } from '../../src/engine/session';
 import { EXERCISES, findExercises } from '../../src/exercises';
 import type { Exercise } from '../../src/engine/types';
 import { computeFeatures } from '../../src/pose/features';
-import { build, lerp, play, prone, standing, type BuildOpts } from './figure';
+import { build, lerp, play, prone, standing, supine, type BuildOpts } from './figure';
 
 const ex = (id: string): Exercise => {
   const e = EXERCISES.find((x) => x.id === id);
@@ -266,6 +266,40 @@ describe('deadlift', () => {
   it('judges the set-up from a picture of the start position', () => {
     expect(evaluateStill(ex('deadlift'), lift()(0)).faults).toEqual([]);
     expect(evaluateStill(ex('deadlift'), lift({ shin: 30, thigh: 95, torso: 30 })(0)).faults.map((c) => c.id)).toEqual(['hips-low']);
+  });
+});
+
+describe('bench press', () => {
+  const press = (bottom = 85, gripHalf = 0.26, lag = 0, top = 175) => (d: number) => supine(lerp(top, bottom, d), gripHalf, lag * d);
+  const run = (pose: (d: number) => ReturnType<typeof supine>): string[][] => {
+    const s = new Session(ex('bench-press'));
+    play(s, pose, { reps: 2 });
+    return ids(s);
+  };
+  it('reads elbow angle and grip width from a lifter lying down', () => {
+    const f = computeFeatures(supine(90));
+    expect(f.elbow.left).toBeCloseTo(90, 5);
+    expect(f.elbow.right).toBeCloseTo(90, 5);
+    expect(f.gripWidth).toBeCloseTo(1.3, 5);
+    expect(f.torsoLean).toBeCloseTo(90, 5);
+  });
+  it('counts clean reps at a 1.3 shoulder-width grip', () => {
+    expect(run(press())).toEqual([[], []]);
+  });
+  it('flags a grip of two shoulder widths, and not one of one and a half', () => {
+    expect(run(press(85, 0.4))).toEqual([['grip-wide'], ['grip-wide']]);
+    expect(run(press(85, 0.3))).toEqual([[], []]);
+  });
+  it('flags one arm lagging, a short range and a missing lockout', () => {
+    expect(run(press(85, 0.26, 35)).map((f) => f[0])).toEqual(['uneven', 'uneven']);
+    expect(run(press(115))).toEqual([['depth'], ['depth']]);
+    expect(run(press(85, 0.26, 0, 152))).toEqual([['lockout'], ['lockout']]);
+  });
+  it('does not judge a lifter who is standing', () => {
+    const s = new Session(ex('bench-press'));
+    play(s, (d) => build(standing({ arm: 90, elbow: lerp(170, 80, d) })));
+    expect(s.reps).toHaveLength(0);
+    expect(s.blocked).toMatch(/Lie back/);
   });
 });
 
