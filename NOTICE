@@ -1,0 +1,14 @@
+FormCheck
+Copyright 2026 Satvik Praveen
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles third-party software and a machine-learning model under
+their own licences; see THIRD_PARTY_NOTICES.md. The deployed app serves the
+licence and notice texts under licenses/.
+
+This product includes MediaPipe Tasks, developed by Google LLC
+(https://github.com/google-ai-edge/mediapipe), licensed under the Apache
+License, Version 2.0. MediaPipe's own NOTICE file, which lists the components
+compiled into its WebAssembly runtime, is distributed with the app as
+licenses/mediapipe-NOTICE.txt.
