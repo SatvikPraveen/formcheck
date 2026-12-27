@@ -12,9 +12,10 @@ export interface Features {
   /** The side of the body the camera sees better; side-view rules read this side. */
   near: Side;
   knee: Record<Side, number>;
+  /** Angle between the trunk's centre line and the thigh: 180 with the body straight, 90 sitting. */
   hip: Record<Side, number>;
   elbow: Record<Side, number>;
-  /** Angle at the shoulder between the upper arm and the torso: 0 with the arm by the side. */
+  /** Angle between the upper arm and the trunk's centre line: 0 with the arm by the side, 180 overhead. */
   shoulder: Record<Side, number>;
   /** Torso (mid-hip to mid-shoulder) angle from vertical: 0 upright, 90 horizontal. */
   torsoLean: number;
@@ -39,7 +40,7 @@ export interface Features {
    * the gap between a bar in the hands and the leg it should travel along. Side view.
    */
   wristAheadOfLeg: number;
-  /** How far the more forward knee is past the toes of its own foot, in shin lengths; negative = behind. Side view. */
+  /** How far the front knee (the one further forward) is past the toes of its own foot, in shin lengths; negative = behind. Side view. */
   kneePastToe: number;
   /** Forearm (elbow to wrist) angle from vertical: 0 with the wrist directly above or below the elbow. */
   forearmLean: Record<Side, number>;
@@ -73,7 +74,11 @@ export function computeFeatures(pose: Pose): Features {
 
   const midHip = mid(p(LM.lHip), p(LM.rHip));
   const midShoulder = mid(p(LM.lShoulder), p(LM.rShoulder));
-  const torsoLean = angleBetween(sub(midShoulder, midHip), { x: 0, y: -1, z: 0 });
+  // The trunk's centre line. Hip and shoulder angles are measured against it and not against the same-side
+  // shoulder or hip: shoulders are wider than hips, so a same-side line is slanted and a straight body would
+  // read several degrees short of straight.
+  const trunkUp = sub(midShoulder, midHip);
+  const torsoLean = angleBetween(trunkUp, { x: 0, y: -1, z: 0 });
 
   const thigh = both((s) => {
     const t = sub(j(s, 'knee'), j(s, 'hip'));
@@ -81,11 +86,12 @@ export function computeFeatures(pose: Pose): Features {
     return l === 0 ? NaN : deg(Math.asin(Math.min(1, Math.max(-1, t.y / l))));
   });
 
-  // Facing: toes point the way the body faces; if the foot is not seen, the nose is ahead of the shoulders.
-  const heel = p(near === 'left' ? LM.lHeel : LM.rHeel);
-  const toe = p(near === 'left' ? LM.lFoot : LM.rFoot);
-  const footSeen = heel.v >= 0.5 && toe.v >= 0.5;
-  const facing = Math.sign(footSeen ? toe.x - heel.x : p(LM.nose).x - midShoulder.x) || 1;
+  // Facing, by vote: each visible foot points the way the body faces, and the nose is ahead of the shoulders.
+  // A vote, because one foot can point the other way (the rear foot of a split squat rests laces-down on a bench).
+  const footVote = (heelIdx: number, toeIdx: number): number =>
+    p(heelIdx).v >= 0.5 && p(toeIdx).v >= 0.5 ? Math.sign(p(toeIdx).x - p(heelIdx).x) : 0;
+  const votes = footVote(LM.lHeel, LM.lFoot) + footVote(LM.rHeel, LM.rFoot) + (p(LM.nose).v >= 0.5 ? Math.sign(p(LM.nose).x - midShoulder.x) : 0);
+  const facing = Math.sign(votes) || 1;
   const shinLen = len(sub(j(near, 'knee'), j(near, 'ankle')));
   const inShins = (dx: number): number => (shinLen > 1e-6 ? (dx * facing) / shinLen : NaN);
   // Where the near leg is, horizontally, at a given height: along the thigh above the knee, the shin below it.
@@ -96,11 +102,9 @@ export function computeFeatures(pose: Pose): Features {
     if (Math.abs(span) < 1e-6) return top.x;
     return top.x + (bottom.x - top.x) * Math.min(1, Math.max(0, (y - top.y) / span));
   };
-  const pastToe = (s: Side): number => {
-    const t = p(s === 'left' ? LM.lFoot : LM.rFoot);
-    return t.v >= 0.5 ? inShins(j(s, 'knee').x - t.x) : NaN;
-  };
-  const pastToes = [pastToe('left'), pastToe('right')].filter(Number.isFinite);
+  // The front leg is the one whose knee is further forward; only its knee is compared with its own toes.
+  const front: Side = (j('left', 'knee').x - j('right', 'knee').x) * facing >= 0 ? 'left' : 'right';
+  const frontToe = p(front === 'left' ? LM.lFoot : LM.rFoot);
   const dist = (a: number, b: number): number => len(sub(p(a), p(b)));
 
   const sep = (a: number, b: number): number => Math.abs(p(a).x - p(b).x);
@@ -111,9 +115,9 @@ export function computeFeatures(pose: Pose): Features {
     yaw,
     near,
     knee: both((s) => jointAngle(j(s, 'hip'), j(s, 'knee'), j(s, 'ankle'))),
-    hip: both((s) => jointAngle(j(s, 'shoulder'), j(s, 'hip'), j(s, 'knee'))),
+    hip: both((s) => angleBetween(trunkUp, sub(j(s, 'knee'), j(s, 'hip')))),
     elbow: both((s) => jointAngle(j(s, 'shoulder'), j(s, 'elbow'), j(s, 'wrist'))),
-    shoulder: both((s) => jointAngle(j(s, 'elbow'), j(s, 'shoulder'), j(s, 'hip'))),
+    shoulder: both((s) => angleBetween(sub(j(s, 'elbow'), j(s, 'shoulder')), sub(midHip, midShoulder))),
     torsoLean,
     shin: both((s) => angleBetween(sub(j(s, 'knee'), j(s, 'ankle')), { x: 0, y: -1, z: 0 })),
     thigh,
@@ -128,7 +132,7 @@ export function computeFeatures(pose: Pose): Features {
     facing,
     torsoLeanSigned: torsoLean * (Math.sign((midShoulder.x - midHip.x) * facing) || 1),
     wristAheadOfLeg: inShins(j(near, 'wrist').x - legXAt(j(near, 'wrist').y)),
-    kneePastToe: pastToes.length ? Math.max(...pastToes) : NaN,
+    kneePastToe: frontToe.v >= 0.5 ? inShins(j(front, 'knee').x - frontToe.x) : NaN,
     forearmLean: both((s) => {
       const a = angleBetween(sub(j(s, 'wrist'), j(s, 'elbow')), { x: 0, y: -1, z: 0 });
       return Math.min(a, 180 - a);
