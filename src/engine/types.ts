@@ -27,6 +27,8 @@ export interface Check {
   cue: string;
   /** One line on why it matters, shown in the summary. */
   why: string;
+  /** Id of the entry in the exercise's `sources` this rule comes from. Omitted = a coaching heuristic with no source read. */
+  source?: string;
   /** Only judged when the body was seen in one of these views; omitted = any accepted view. */
   views?: readonly View[];
   /** False for checks that need motion (tempo); those are skipped for a picture. */
@@ -37,9 +39,18 @@ export interface Check {
 
 export type Breath = 'inhale' | 'exhale';
 
+/** A document the rules were taken from. Only documents that were actually read belong here. */
+export interface Source {
+  id: string;
+  citation: string;
+  url: string;
+}
+
 interface ExerciseBase {
   id: string;
   name: string;
+  /** Position in the list; lower comes first. */
+  order: number;
   /** Other names people type for it. */
   aliases: readonly string[];
   /** Views the rules were written for. The first is the recommended one. 'oblique' = a diagonal camera is fine. */
@@ -52,6 +63,12 @@ interface ExerciseBase {
   howTo: readonly string[];
   /** How to breathe, shown before starting. */
   breathing: string;
+  /** Documents the sourced rules come from. */
+  sources: readonly Source[];
+  /** What a listed source says that is used in the text (how-to, breathing) and not in a check, by source id. */
+  sourceNotes?: Readonly<Record<string, string>>;
+  /** Faults that matter for this exercise but that a camera and a pose model cannot detect. Shown to the user. */
+  cannotSee: readonly string[];
   /** Joints that must be in frame. */
   required: readonly Joint[];
   /** Whether both sides of the body must be visible even in side view. */
