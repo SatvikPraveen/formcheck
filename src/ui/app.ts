@@ -72,6 +72,11 @@ export class App {
       h('header', { class: 'top' }, h('h1', {}, 'FormCheck'), h('p', { class: 'muted' }, 'Name the exercise, then use the camera, a video or a picture. Everything is analysed on this device; nothing is uploaded.')),
       input,
       list,
+      h('footer', { class: 'foot muted' },
+        'Apache-2.0 · ',
+        h('a', { href: `${import.meta.env.BASE_URL}licenses/NOTICE.txt` }, 'Notice'), ' · ',
+        h('a', { href: `${import.meta.env.BASE_URL}licenses/THIRD_PARTY_NOTICES.md` }, 'Third-party licences'), ' · ',
+        h('a', { href: 'https://github.com/SatvikPraveen/formcheck', rel: 'noopener noreferrer' }, 'Source')),
     );
   }
 
