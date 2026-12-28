@@ -1,0 +1,55 @@
+import { defineExercise, pick } from '../define';
+
+export default defineExercise({
+  id: 'lat-pulldown',
+  order: 125,
+  name: 'Cable lat pulldown',
+  aliases: ['lat pulldown', 'kneeling lat pulldown', 'cable pulldown', 'pulldown'],
+  equipment: [['cable']],
+  kind: 'reps',
+  views: ['side', 'front'],
+  camera: 'Phone at chest height, 2 to 3 metres away, hands and hips in frame. Side-on also checks for leaning back.',
+  picture: 'The bottom of the pull, hands at shoulder height.',
+  howTo: [
+    'Set both pulleys to the top. Kneel or sit below them and take the handles with straight arms.',
+    'Chest up, core engaged, a slight lean back and no more.',
+    'Pull the elbows down and back until the hands reach shoulder height.',
+    'Let the handles rise under control until the arms are straight again.',
+  ],
+  breathing: 'Breathe out as you pull down; breathe in as the handles rise.',
+  sources: [],
+  cannotSee: ['Shoulders shrugging up towards the ears.', 'Whether the back or the arms do the work.'],
+  required: ['shoulder', 'elbow', 'wrist', 'hip'],
+  ready: { test: (f) => f.torsoLean < 45, message: 'Kneel or sit upright below the pulleys.' },
+  signal: (f) => pick(f, f.elbow),
+  rest: 'high',
+  // Rest is reached above 140 so that an arm left 25 to 40 degrees short of straight is still counted, and flagged.
+  enter: 130,
+  exit: 140,
+  effort: 'out',
+  phases: { out: 'Pulling down', back: 'Letting it rise' },
+  minLoweringMs: 600,
+  metrics: (f) => ({ elbow: pick(f, f.elbow), handsAboveShoulders: f.wristAboveShoulder, torsoLean: f.torsoLean }),
+  checks: [
+    {
+      id: 'range',
+      cue: 'Pull further. Hands down to shoulder height.',
+      why: 'Your hands stayed more than a third of a torso length above your shoulders at the bottom of the pull.',
+      test: (s) => (s.m['handsAboveShoulders']?.min ?? 0) > 0.35,
+    },
+    {
+      id: 'lean-back',
+      cue: 'Sit tall. Do not lean back to pull.',
+      why: 'Your torso leaned more than 25 degrees from upright, which turns the pulldown into a row and uses body weight to move the load.',
+      views: ['side'],
+      test: (s) => (s.m['torsoLean']?.max ?? 0) > 25,
+    },
+    {
+      id: 'extension',
+      cue: 'Let your arms go straight at the top.',
+      why: 'Your elbows were still bent more than 25 degrees at the top, which shortens every rep.',
+      still: false,
+      test: (s) => s.rest < 155,
+    },
+  ],
+});

@@ -1,0 +1,60 @@
+import { defineExercise } from '../define';
+
+export default defineExercise({
+  id: 'overhead-triceps-extension',
+  order: 57,
+  name: 'Overhead triceps extension',
+  aliases: ['overhead tricep extension', 'dumbbell triceps extension', 'french press', 'overhead extension'],
+  equipment: [['dumbbells'], ['cable']],
+  kind: 'reps',
+  views: ['side'],
+  camera: 'Phone at chest height, side-on, 2 to 3 metres away, hands overhead and hips in frame.',
+  picture: 'The bottom of the rep, weight behind the head, taken from the side.',
+  howTo: [
+    'Sit or stand tall and hold one dumbbell overhead in both hands, arms straight.',
+    'Keep the upper arms close to your ears and pointing up.',
+    'Bend only at the elbows to lower the weight behind your head.',
+    'Straighten the arms to return, ribs down, without arching your back.',
+  ],
+  breathing: 'Breathe in as you lower the weight behind your head; breathe out as you straighten your arms.',
+  sources: [],
+  cannotSee: ['Elbows flaring out to the sides: that needs a camera facing you.', 'An arched lower back: only the lean of the whole torso is measured.'],
+  required: ['shoulder', 'elbow', 'wrist', 'hip'],
+  ready: { test: (f) => f.torsoLean < 35 && f.shoulder[f.near] > 120, message: 'Sit or stand upright with the weight overhead.' },
+  signal: (f) => f.elbow[f.near],
+  rest: 'high',
+  // Rest is reached above 140 so that an arm left 25 to 40 degrees short of straight is still counted, and flagged.
+  enter: 130,
+  exit: 140,
+  effort: 'back',
+  phases: { out: 'Lowering behind the head', back: 'Straightening the arms' },
+  minLoweringMs: 700,
+  metrics: (f) => ({ elbow: f.elbow[f.near], upperArm: f.shoulder[f.near], torsoLean: f.torsoLean }),
+  checks: [
+    {
+      id: 'elbows-forward',
+      cue: 'Keep your upper arms pointing up, by your ears.',
+      why: 'Your upper arms dropped more than 35 degrees away from overhead, which takes the stretch off the triceps.',
+      test: (s) => (s.m['upperArm']?.min ?? 180) < 145,
+    },
+    {
+      id: 'range',
+      cue: 'Lower further. Bend your elbows past ninety degrees.',
+      why: 'Your elbows did not bend past 90 degrees.',
+      test: (s) => (s.m['elbow']?.min ?? 0) > 90,
+    },
+    {
+      id: 'lockout',
+      cue: 'Straighten your arms fully at the top.',
+      why: 'Your elbows were still bent more than 25 degrees at the top.',
+      still: false,
+      test: (s) => s.rest < 155,
+    },
+    {
+      id: 'arching',
+      cue: 'Ribs down. Do not lean back.',
+      why: 'Your torso tipped more than 15 degrees from upright.',
+      test: (s) => (s.m['torsoLean']?.max ?? 0) > 15,
+    },
+  ],
+});

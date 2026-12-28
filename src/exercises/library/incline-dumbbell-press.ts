@@ -1,0 +1,73 @@
+import { defineExercise } from '../define';
+
+export default defineExercise({
+  id: 'incline-dumbbell-press',
+  order: 84,
+  name: 'Incline dumbbell press',
+  aliases: ['incline press', 'incline dumbbell bench press', 'incline bench press', 'incline chest press'],
+  equipment: [['dumbbells', 'bench']],
+  kind: 'reps',
+  views: ['oblique', 'front', 'side'],
+  camera:
+    'Phone raised above bench height, diagonally off the foot end, 2 to 3 metres away, so both arms are visible for the whole rep.',
+  picture: 'The bottom of the press, dumbbells in line with the chest, both arms visible.',
+  howTo: [
+    'Set the backrest to an incline of 30 to 45 degrees.',
+    'Sit with the dumbbells on your thighs, kick them to shoulder level and lie back.',
+    'Dumbbells in line with the chest, wrists locked and directly above the elbows.',
+    'Feet flat on the floor, core engaged, head on the bench throughout.',
+    'Press up until the dumbbells come together above the chest.',
+    'Lower until the dumbbells are in line with the chest.',
+  ],
+  breathing: 'Breathe in as the dumbbells come down; breathe out as you press them up.',
+  sources: [],
+  cannotSee: [
+    'These rules are the flat dumbbell bench press rules applied to an incline; no document covering the incline press was read.',
+    'The head coming up off the bench, the back arching, the hips pushing up off the bench.',
+    'Feet leaving the floor or legs thrashing.',
+    'Pose models are less reliable on a person lying down than standing. If the skeleton drawn on screen does not match your arms, ignore the cues.',
+  ],
+  required: ['shoulder', 'elbow', 'wrist'],
+  bothSides: true,
+  ready: { test: (f) => f.torsoLean > 20, message: 'Lie back on the inclined bench with both arms in view.' },
+  signal: (f) => (f.elbow.left + f.elbow.right) / 2,
+  rest: 'high',
+  enter: 140,
+  exit: 150,
+  effort: 'back',
+  phases: { out: 'Lowering the dumbbells', back: 'Pressing up' },
+  minLoweringMs: 700,
+  metrics: (f) => ({
+    elbow: (f.elbow.left + f.elbow.right) / 2,
+    elbowDifference: Math.abs(f.elbow.left - f.elbow.right),
+    forearmLean: Math.max(f.forearmLean.left, f.forearmLean.right),
+  }),
+  checks: [
+    {
+      id: 'uneven',
+      cue: 'Press both arms together. One side is lagging.',
+      why: 'Both arms should travel alike. Your elbows differed by more than 25 degrees during the rep.',
+      still: false,
+      test: (s) => (s.m['elbowDifference']?.max ?? 0) > 25,
+    },
+    {
+      id: 'wrists',
+      cue: 'Stack your wrists directly over your elbows.',
+      why: 'With the wrists directly above the elbows the forearms carry the load straight down. A forearm tilted more than 25 degrees from vertical during the rep.',
+      test: (s) => (s.m['forearmLean']?.max ?? 0) > 25,
+    },
+    {
+      id: 'depth',
+      cue: 'Lower the dumbbells until they are level with your chest.',
+      why: 'A full rep lowers the dumbbells to chest level. Your elbows did not bend past 100 degrees.',
+      test: (s) => (s.m['elbow']?.min ?? 0) > 100,
+    },
+    {
+      id: 'lockout',
+      cue: 'Finish each rep with straight arms.',
+      why: 'The elbows were bent more than 25 degrees at the top.',
+      still: false,
+      test: (s) => s.rest < 155,
+    },
+  ],
+});
