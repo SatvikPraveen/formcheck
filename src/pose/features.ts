@@ -50,6 +50,12 @@ export interface Features {
   shoulderAheadOfWrist: number;
   /** Distance between the wrists divided by the distance between the shoulders, measured in 3D. */
   gripWidth: number;
+  /** How far the hands are above the shoulders, in torso lengths (both sides averaged); negative = below. */
+  wristAboveShoulder: number;
+  /** How far the nose is above the hands, in torso lengths; negative = below. NaN when the nose is not seen. */
+  noseAboveWrist: number;
+  /** The leg standing on the floor when one foot is raised: the side whose ankle is lower. */
+  stance: Side;
 }
 
 const SIDES: readonly Side[] = ['left', 'right'];
@@ -107,6 +113,9 @@ export function computeFeatures(pose: Pose): Features {
   const frontToe = p(front === 'left' ? LM.lFoot : LM.rFoot);
   const dist = (a: number, b: number): number => len(sub(p(a), p(b)));
 
+  const torsoLen = len(trunkUp);
+  const inTorsos = (dy: number): number => (torsoLen > 1e-6 ? dy / torsoLen : NaN);
+  const wristY = (p(LM.lWrist).y + p(LM.rWrist).y) / 2;
   const sep = (a: number, b: number): number => Math.abs(p(a).x - p(b).x);
   const ratio = (num: number, den: number): number => (den > 1e-6 ? num / den : NaN);
 
@@ -140,6 +149,10 @@ export function computeFeatures(pose: Pose): Features {
     hipBelowShoulderKnee: signedOffLine(j(near, 'shoulder'), j(near, 'knee'), j(near, 'hip')),
     shoulderAheadOfWrist: inShins(j(near, 'shoulder').x - j(near, 'wrist').x),
     gripWidth: ratio(dist(LM.lWrist, LM.rWrist), dist(LM.lShoulder, LM.rShoulder)),
+    // y grows downwards, so "above" is a smaller y.
+    wristAboveShoulder: inTorsos(midShoulder.y - wristY),
+    noseAboveWrist: p(LM.nose).v >= 0.5 ? inTorsos(wristY - p(LM.nose).y) : NaN,
+    stance: j('left', 'ankle').y >= j('right', 'ankle').y ? 'left' : 'right',
   };
 }
 
