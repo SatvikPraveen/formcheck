@@ -88,27 +88,61 @@ that on the exercise's page under "What it checks and what it cannot see".
 To add an exercise, add a file: see
 [docs/adding-an-exercise.md](docs/adding-an-exercise.md).
 
-| Exercise | Checks | Sourced from |
-| --- | --- | --- |
-| Squat | depth, trunk against shins, knees caving, descent tempo | Myer 2014 |
-| Bulgarian split squat | front thigh to parallel, forward lean, knee past the toes | Sussex sheet |
-| Lunge | depth, forward lean | heuristics |
-| Push-up | hips sagging or too high, depth, lockout | ACE protocol |
-| Deadlift | hips below knees or shoulders behind the bar at the start, legs straightening first, bar away from the legs, lockout; leaning back (heuristic) | Sussex sheet, Lee 2024 |
-| Trap bar deadlift | hips below knees at the start, legs straightening first; lockout and leaning back (heuristics) | Sussex sheet |
-| Romanian deadlift | knees locked, knees bending too much, weight away from the legs; hinge range (heuristic) | Sussex sheets |
-| Bent-over row | too upright, torso heaving, bar not reaching the chest | Sussex sheet |
-| Hip bridge | hips not pushed through, hips pushed past the shoulder-knee line | Sussex sheets |
-| Bench press | grip wider than 1.5 shoulder widths, uneven arms, wrists off the elbows, depth, lockout | Noteboom 2024, Sussex sheet |
-| Dumbbell bench press | uneven arms, wrists off the elbows, depth; lockout (heuristic) | Sussex sheet |
-| Overhead press | leaning back, uneven arms; lockout (heuristic) | Sussex sheets |
-| Dips | upper arms to parallel, lockout, knees tucked up | Sussex sheet |
-| Biceps curl | swinging, elbows drifting, range | heuristics |
-| Plank | hips sagging or too high | heuristics |
+| Exercise | Equipment | Checks | Sourced from |
+| --- | --- | --- | --- |
+| Squat | none | depth, trunk against shins, knees caving, descent tempo | Myer 2014 |
+| Goblet squat | dumbbells | bowing forward, knees caving; depth (heuristic) | Sussex sheet |
+| Push-up | none | hips sagging or too high, depth, lockout | ACE protocol |
+| Lunge | none | front thigh to parallel, forward lean, knee past the toes | Sussex sheet |
+| Bulgarian split squat | bench | front thigh to parallel, forward lean, knee past the toes | Sussex sheet |
+| Step-up | bench | forward lean, floor leg bent, step too high; standing up fully (heuristic) | Sussex sheet |
+| Plank | none | hips sagging or too high | Sussex sheet |
+| Hip bridge | none | hips not pushed through, hips pushed past the shoulder-knee line | Sussex sheets |
+| Sit-up | sit-up bench or none | range, throwing the body up | heuristics |
+| Overhead press | dumbbells, Smith machine or barbell | leaning back, uneven arms; lockout (heuristic) | Sussex sheets |
+| Half-kneeling press | cable or dumbbells | leaning or arching, uneven arms; lockout (heuristic) | Sussex sheets |
+| Lateral raise | dumbbells or cable | too high, not high enough, bent elbows, swinging, uneven arms | heuristics |
+| Biceps curl | dumbbells, cable or barbell | swinging, elbows drifting, range | heuristics |
+| Triceps pushdown | cable | elbows drifting, lockout, leaning over | heuristics |
+| Overhead triceps extension | dumbbells or cable | elbows dropping forward, range, lockout, leaning back | heuristics |
+| Romanian deadlift | dumbbells, Smith machine or barbell | knees locked, knees bending too much, weight away from the legs; hinge range (heuristic) | Sussex sheets |
+| Single-leg deadlift | dumbbells | standing knee locked or bending too much, raised leg out of line; hinge range (heuristic) | Sussex sheets |
+| Cable pull-through | cable | hips not pushed through, knees locked; squatting and hinge range (heuristics) | Sussex sheet |
+| Dumbbell bench press | dumbbells + bench | uneven arms, wrists off the elbows, depth; lockout (heuristic) | Sussex sheet |
+| Incline dumbbell press | dumbbells + bench | the flat-press checks applied to an incline | heuristics |
+| Bench press | Smith machine or barbell, + bench | grip wider than 1.5 shoulder widths, uneven arms, wrists off the elbows, depth, lockout | Noteboom 2024, Sussex sheet |
+| Bent-over row | dumbbells or barbell | too upright, torso heaving, bar not reaching the chest | Sussex sheet |
+| Single-arm dumbbell row | dumbbells + bench | too upright, shoulders twisting, short pull, arm not straightening | Sussex sheet |
+| Cable row | cable | body rocking, shoulders twisting, short pull, arm not straightening | Sussex sheet |
+| Inverted row | Smith machine | hips dropping, short pull, arms not straightening | Sussex sheet |
+| Pull-up | pull-up bar | chin not over the bar, arms not straightening, swinging, dropping | Sussex sheet |
+| Cable lat pulldown | cable | short pull, leaning back, arms not straightening | heuristics |
+| Dips | dip station | upper arms to parallel, lockout, knees tucked up | Sussex sheet |
+| Knee raise | dip station or pull-up bar | thighs to hip level, swinging | heuristics |
+| Deadlift | free barbell | hips below knees or shoulders behind the bar at the start, legs straightening first, bar away from the legs, lockout; leaning back (heuristic) | Sussex sheet, Lee 2024 |
+| Trap bar deadlift | trap bar | hips below knees at the start, legs straightening first; lockout and leaning back (heuristics) | Sussex sheet |
 
 Rep exercises also flag a lowering phase under 0.5 to 0.7 seconds (heuristic),
-except the squat, which has its own sourced tempo rule, and the deadlift,
-where a quick lowering is normal.
+except the squat and the pull-up, which have their own sourced tempo rules,
+and the deadlift, where a quick lowering is normal.
+
+### My gym
+
+The home screen has a "My gym" panel: tick the equipment your gym has and the
+list shows only what you can do there, grouped by equipment. Nothing is
+removed; unticked exercises are hidden and one click shows them all again.
+The choice is saved on the device. A gym can also be given in the address,
+for example `#gym=dumbbells,bench,cable,pull-up-bar,dip-station,smith,ab-bench`.
+Equipment names are in `src/exercises/equipment.ts`.
+
+### Breathing direction
+
+Every counted exercise says which half of the rep to breathe out on and which
+to breathe in on, shows it as a two-row table on the exercise page, and
+prompts it live ("Breathe out · pressing up"). The rule is the same
+everywhere: out on the lifting half, in on the lowering half. Each exercise
+file marks its lifting half (`effort`) and names both halves (`phases`).
+The app cannot see or hear breathing; it prompts in time with the movement.
 
 "Heuristic" means a common coaching rule with no source read for it yet; the
 app labels those rules as such. Each threshold adds a margin to the published
@@ -171,8 +205,31 @@ wording its rules rest on. Sheets used: Barbell Deadlift, Trap Bar Deadlift,
 Romanian Deadlifts (barbell), Romanian Deadlifts (dumbbells), Bent Over
 Barbell Row, Hip Bridge (barbell), Single Leg Hip Bridge, Bulgarian Split
 Squat (dumbbell), Barbell Bench Press Variations, Dumbbell Bench Press,
-Standing Barbell Press, Standing Dumbbell Press, Dips (Assisted). They are
-coaching documents from a university sport service, not peer-reviewed studies.
+Standing Barbell Press, Standing Dumbbell Press, Dips (Assisted), Goblet
+Squat, Lunge, Step Ups, Plank, Single Leg Deadlift (two sheets), Cable Pull
+Through, Single Arm Dumbbell Row, Half Kneeling Cable Row, TRX / Smith
+Machine Inverted Row, Chin Ups, Half Kneeling Cable Press, Half Kneeling
+Dumbbell Press. They are coaching documents from a university sport service,
+not peer-reviewed studies. None of them mentions breathing.
+
+**Deniz IE, Erdemir I. Influence of breathing strategies on maximal strength
+output and hemodynamic parameters during bench press exercise.** *BMC Sports
+Science, Medicine and Rehabilitation*, 2025.
+[doi:10.1186/s13102-025-01460-4](https://doi.org/10.1186/s13102-025-01460-4).
+Twelve trained men, 6 sets of 4 at 90 percent of their maximum, three
+breathing patterns. Breathing in while lifting gave fewer completed sets and
+less total weight than breathing out or holding; the authors recommend
+breathing out during the lifting phase and describe that as the most commonly
+recommended pattern. One small study of one exercise.
+
+**Blazek D, Stastny P, Maszczyk A, Krawczyk M, Matykiewicz P, Petr M.
+Systematic review of intra-abdominal and intrathoracic pressures initiated by
+the Valsalva manoeuvre during high-intensity resistance exercises.** *Biology
+of Sport*, 2019.
+[doi:10.5114/biolsport.2019.88759](https://doi.org/10.5114/biolsport.2019.88759).
+Used for two statements: breath holding is unavoidable above about 80 percent
+of the one-repetition maximum, and forceful breath holding carries risk for
+people with high blood pressure.
 
 **Not used.** The NSCA "Basics of Strength and Conditioning Manual" and the
 ACE exercise library would cover more exercises, but both sites refuse
