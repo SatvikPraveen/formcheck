@@ -5,6 +5,7 @@ export default defineExercise({
   order: 60,
   name: 'Plank',
   aliases: ['front plank', 'forearm plank', 'high plank'],
+  equipment: [[]],
   kind: 'hold',
   views: ['side'],
   camera: 'Phone on the floor or low, side-on, 2 to 3 metres away, whole body from head to feet in frame.',

@@ -5,6 +5,7 @@ export default defineExercise({
   order: 80,
   name: 'Bench press',
   aliases: ['barbell bench press', 'chest press', 'flat bench', 'bench'],
+  equipment: [['smith', 'bench'], ['barbell', 'bench']],
   kind: 'reps',
   // Grip width and elbow angles are measured in 3D, so a diagonal camera is as good as any.
   views: ['oblique', 'front', 'side'],
@@ -50,6 +51,7 @@ export default defineExercise({
   enter: 140,
   exit: 150,
   effort: 'back',
+  phases: { out: 'Lowering the bar', back: 'Pressing up' },
   minLoweringMs: 700,
   metrics: (f) => ({
     elbow: (f.elbow.left + f.elbow.right) / 2,

@@ -6,6 +6,7 @@ export default defineExercise({
   order: 70,
   name: 'Deadlift',
   aliases: ['conventional deadlift', 'barbell deadlift', 'dead lift'],
+  equipment: [['barbell']],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at hip height, side-on, 3 metres away, feet and bar in frame. Each rep starts and ends with the bar on the floor.',
@@ -50,6 +51,7 @@ export default defineExercise({
   enter: 100,
   exit: 85,
   effort: 'out',
+  phases: { out: 'Lifting', back: 'Lowering' },
   minLoweringMs: 0, // lowering a deadlift quickly is normal practice; not judged
   metrics: floorPullMetrics,
   checks: [

@@ -5,6 +5,7 @@ export default defineExercise({
   order: 40,
   name: 'Overhead press',
   aliases: ['shoulder press', 'military press', 'ohp', 'dumbbell press', 'standing barbell press', 'standing dumbbell press'],
+  equipment: [['dumbbells'], ['smith'], ['barbell']],
   kind: 'reps',
   views: ['side', 'front'],
   camera: 'Phone at chest height, 2 to 3 metres away. Side-on checks for leaning back; either view checks lockout.',
@@ -39,6 +40,7 @@ export default defineExercise({
   enter: 110,
   exit: 95,
   effort: 'out',
+  phases: { out: 'Pressing up', back: 'Lowering' },
   minLoweringMs: 600,
   metrics: (f) => ({
     shoulder: pick(f, f.shoulder),

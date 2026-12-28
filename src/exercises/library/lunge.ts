@@ -5,6 +5,7 @@ export default defineExercise({
   order: 30,
   name: 'Lunge',
   aliases: ['split squat', 'reverse lunge', 'forward lunge', 'walking lunge'],
+  equipment: [[]],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at hip height, side-on, 2 to 3 metres away, both legs in frame.',
@@ -25,6 +26,7 @@ export default defineExercise({
   enter: 130,
   exit: 150,
   effort: 'back',
+  phases: { out: 'Lowering', back: 'Coming up' },
   minLoweringMs: 700,
   metrics: (f) => ({ knee: Math.min(f.knee.left, f.knee.right), torsoLean: f.torsoLean }),
   checks: [

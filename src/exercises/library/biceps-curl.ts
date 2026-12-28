@@ -5,6 +5,7 @@ export default defineExercise({
   order: 50,
   name: 'Biceps curl',
   aliases: ['bicep curl', 'dumbbell curl', 'barbell curl', 'hammer curl', 'curl'],
+  equipment: [['dumbbells'], ['cable'], ['barbell']],
   kind: 'reps',
   views: ['side', 'front'],
   camera: 'Phone at chest height, 2 to 3 metres away. Side-on checks for swinging; either view checks range.',
@@ -24,6 +25,7 @@ export default defineExercise({
   enter: 130,
   exit: 145,
   effort: 'out',
+  phases: { out: 'Curling up', back: 'Lowering' },
   minLoweringMs: 600,
   metrics: (f) => ({ elbow: pick(f, f.elbow), shoulder: pick(f, f.shoulder), torsoLean: f.torsoLean }),
   checks: [

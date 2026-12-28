@@ -5,6 +5,7 @@ export default defineExercise({
   order: 90,
   name: 'Bent-over row',
   aliases: ['barbell row', 'bent over barbell row', 'dumbbell row', 'row'],
+  equipment: [['dumbbells'], ['barbell']],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at hip height, side-on, 3 metres away, whole body in frame.',
@@ -40,6 +41,7 @@ export default defineExercise({
   enter: 140,
   exit: 150,
   effort: 'out',
+  phases: { out: 'Rowing up', back: 'Lowering' },
   minLoweringMs: 600,
   metrics: (f) => ({ elbow: f.elbow[f.near], torsoLean: f.torsoLean }),
   checks: [

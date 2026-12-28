@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXERCISES } from '../../src/exercises';
+import { EQUIPMENT } from '../../src/exercises/equipment';
 
 /**
  * Every file in src/exercises/library is held to this contract, including
@@ -31,6 +32,13 @@ describe.each(EXERCISES.map((e) => [e.id, e] as const))('%s', (_id, e) => {
     expect(e.cannotSee.length, 'every exercise has blind spots; list them').toBeGreaterThanOrEqual(1);
     expect(e.views.length).toBeGreaterThanOrEqual(1);
     expect(e.required.length).toBeGreaterThanOrEqual(2);
+  });
+  it('says what equipment it needs and names both halves of the rep', () => {
+    expect(e.equipment.length).toBeGreaterThanOrEqual(1);
+    for (const kit of e.equipment) for (const piece of kit) expect(Object.keys(EQUIPMENT), `unknown equipment ${piece}`).toContain(piece);
+    if (e.kind !== 'reps') return;
+    for (const half of ['out', 'back'] as const) expect(e.phases[half].trim().length, half).toBeGreaterThanOrEqual(5);
+    expect(e.phases.out).not.toBe(e.phases.back);
   });
   it('has at least two checks with unique ids, a cue and a reason', () => {
     expect(e.checks.length).toBeGreaterThanOrEqual(2);
