@@ -282,3 +282,7 @@ model (BlazePose GHUM 3D, Google) are also Apache-2.0. Every bundled
 component, its role and its licence are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the licence and notice
 texts are served with the app under `licenses/`.
+
+---
+
+If this was useful, a star helps others find it.
