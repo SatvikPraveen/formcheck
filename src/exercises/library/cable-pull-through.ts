@@ -1,0 +1,70 @@
+import { defineExercise } from '../define';
+
+export default defineExercise({
+  id: 'cable-pull-through',
+  order: 78,
+  name: 'Cable pull-through',
+  aliases: ['pull through', 'cable pull throughs', 'rope pull-through'],
+  equipment: [['cable']],
+  kind: 'reps',
+  views: ['side'],
+  camera: 'Phone at hip height, side-on, 2 to 3 metres away, whole body in frame.',
+  picture: 'The bottom of the hinge, hips pushed back, taken from the side.',
+  howTo: [
+    'Set a rope on the low pulley. Face away from the machine with the cable between your legs.',
+    'Feet just past shoulder width.',
+    'Core engaged; push the hips back, bending at the knees.',
+    'Push the hips forwards until your body is upright.',
+  ],
+  breathing: 'Breathe in as the hips go back; breathe out as you push them forwards.',
+  sources: [
+    {
+      id: 'sussex',
+      citation: 'University of Sussex Sport. Level Three: Cable Pull Through (teaching points and faults to look out for).',
+      url: 'https://www.sussex.ac.uk/sport/documents/cable-pull-throughs.pdf',
+    },
+  ],
+  sourceNotes: { sussex: 'The how-to steps above are its teaching points.' },
+  cannotSee: [
+    'Knees coming together or moving apart, hips not aligned, weight shifting to one side: those need a camera facing you.',
+    'Whether the core stays engaged.',
+  ],
+  required: ['shoulder', 'hip', 'knee', 'ankle'],
+  signal: (f) => f.hip[f.near],
+  rest: 'high',
+  enter: 150,
+  exit: 162,
+  effort: 'back',
+  phases: { out: 'Hips going back', back: 'Hips pushing forwards' },
+  minLoweringMs: 600,
+  metrics: (f) => ({ hip: f.hip[f.near], knee: f.knee[f.near] }),
+  checks: [
+    {
+      id: 'not-through',
+      source: 'sussex',
+      cue: 'Push your hips all the way through. Stand tall.',
+      why: 'Listed fault: not pushing the hips through. Each rep ends with the body upright; your hips opened to less than 168 degrees.',
+      still: false,
+      test: (s) => (s.m['hip']?.max ?? 180) < 168,
+    },
+    {
+      id: 'knees-locked',
+      source: 'sussex',
+      cue: 'Soften your knees. Keep a slight bend.',
+      why: 'Listed fault: not having a slight bend at the knees. Yours stayed straighter than 172 degrees all the way back.',
+      test: (s) => (s.m['knee']?.min ?? 0) > 172,
+    },
+    {
+      id: 'squatting',
+      cue: 'Hips back, not down. Do not squat it.',
+      why: 'Your knees bent past 115 degrees, which moves the work from the hips to the thighs.',
+      test: (s) => (s.m['knee']?.min ?? 180) < 115,
+    },
+    {
+      id: 'range',
+      cue: 'Push your hips further back.',
+      why: 'The hips closed to no less than 125 degrees, a short hinge.',
+      test: (s) => (s.m['hip']?.min ?? 0) > 125,
+    },
+  ],
+});
