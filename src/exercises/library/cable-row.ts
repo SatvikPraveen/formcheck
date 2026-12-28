@@ -33,8 +33,9 @@ export default defineExercise({
   ready: { test: (f) => f.torsoLean < 30, message: 'Kneel, sit or stand upright facing the cable.' },
   signal: (f) => Math.min(f.elbow.left, f.elbow.right),
   rest: 'high',
-  enter: 140,
-  exit: 150,
+  // Rest is reached above 140 so that an arm left 25 to 40 degrees short of straight is still counted, and flagged.
+  enter: 130,
+  exit: 140,
   effort: 'out',
   phases: { out: 'Pulling in', back: 'Letting it out' },
   minLoweringMs: 600,
@@ -55,11 +56,11 @@ export default defineExercise({
       id: 'rotation',
       source: 'sussex',
       cue: 'Do not twist your shoulders to pull.',
-      why: 'Listed fault: the shoulder rotating backwards to lift the weight. Your shoulders and hips turned more than 20 degrees during the rep.',
+      why: 'Listed fault: the shoulder rotating backwards to lift the weight. Your shoulders and hips turned more than 15 degrees during the rep.',
       still: false,
       test: (s) => {
         const r = s.m['yaw'];
-        return r !== undefined && r.max - r.min > 20;
+        return r !== undefined && r.max - r.min > 15;
       },
     },
     {
@@ -73,9 +74,9 @@ export default defineExercise({
       id: 'extension',
       source: 'sussex',
       cue: 'Let the arm go straight between reps.',
-      why: 'Each rep starts with the arm straight, and full range of movement is on the list to look out for. Your elbow was still bent more than 30 degrees at the start.',
+      why: 'Each rep starts with the arm straight, and full range of movement is on the list to look out for. Your elbow was still bent more than 25 degrees at the start.',
       still: false,
-      test: (s) => s.rest < 150,
+      test: (s) => s.rest < 155,
     },
   ],
 });

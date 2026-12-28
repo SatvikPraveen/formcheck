@@ -31,11 +31,13 @@ export default defineExercise({
     'The bar itself: your hands stand in for it.',
   ],
   required: ['shoulder', 'elbow', 'wrist', 'hip'],
-  ready: { test: (f) => f.wristAboveShoulder > 0, message: 'Hang from the bar with your hands above your shoulders.' },
+  // At the top of a pull-up the hands are level with the collarbones, so the gate allows them a little below the shoulders.
+  ready: { test: (f) => f.wristAboveShoulder > -0.15, message: 'Hang from the bar with your hands above your shoulders.' },
   signal: (f) => pick(f, f.elbow),
   rest: 'high',
-  enter: 140,
-  exit: 150,
+  // Rest is reached above 140 so that an arm left 25 to 40 degrees short of straight is still counted, and flagged.
+  enter: 130,
+  exit: 140,
   effort: 'out',
   phases: { out: 'Pulling up', back: 'Lowering' },
   minLoweringMs: 0, // the pull-up has its own sourced lowering rule below

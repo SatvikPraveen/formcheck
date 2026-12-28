@@ -37,8 +37,9 @@ export default defineExercise({
   // The supporting arm stays straight, so the more bent elbow is the one rowing.
   signal: (f) => Math.min(f.elbow.left, f.elbow.right),
   rest: 'high',
-  enter: 140,
-  exit: 150,
+  // Rest is reached above 140 so that an arm left 25 to 40 degrees short of straight is still counted, and flagged.
+  enter: 130,
+  exit: 140,
   effort: 'out',
   phases: { out: 'Rowing up', back: 'Lowering' },
   minLoweringMs: 600,
@@ -55,11 +56,11 @@ export default defineExercise({
       id: 'rotation',
       source: 'sussex',
       cue: 'Keep your shoulders square. Do not twist to lift.',
-      why: 'Listed fault: rotation at the shoulders, which should stay aligned. Your shoulders and hips turned more than 20 degrees during the rep.',
+      why: 'Listed fault: rotation at the shoulders, which should stay aligned. Your shoulders and hips turned more than 15 degrees during the rep.',
       still: false,
       test: (s) => {
         const r = s.m['yaw'];
-        return r !== undefined && r.max - r.min > 20;
+        return r !== undefined && r.max - r.min > 15;
       },
     },
     {
@@ -73,9 +74,9 @@ export default defineExercise({
       id: 'extension',
       source: 'sussex',
       cue: 'Lower until your arm is straight.',
-      why: 'The dumbbell is lowered until the arm is fully extended. Your elbow was still bent more than 30 degrees at the bottom.',
+      why: 'The dumbbell is lowered until the arm is fully extended. Your elbow was still bent more than 25 degrees at the bottom.',
       still: false,
-      test: (s) => s.rest < 150,
+      test: (s) => s.rest < 155,
     },
   ],
 });

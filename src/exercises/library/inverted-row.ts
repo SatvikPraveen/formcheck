@@ -34,8 +34,9 @@ export default defineExercise({
   ready: { test: (f) => f.torsoLean > 35, message: 'Hang under the bar with your body in a straight line, side-on to the camera.' },
   signal: (f) => f.elbow[f.near],
   rest: 'high',
-  enter: 140,
-  exit: 150,
+  // Rest is reached above 140 so that an arm left 25 to 40 degrees short of straight is still counted, and flagged.
+  enter: 130,
+  exit: 140,
   effort: 'out',
   phases: { out: 'Pulling up', back: 'Lowering' },
   minLoweringMs: 600,
@@ -60,9 +61,9 @@ export default defineExercise({
       id: 'extension',
       source: 'sussex',
       cue: 'Start each rep from straight arms.',
-      why: 'Each rep starts with the arms extended, and full range of movement is on the list to look out for. Your elbows were still bent more than 30 degrees at the bottom.',
+      why: 'Each rep starts with the arms extended, and full range of movement is on the list to look out for. Your elbows were still bent more than 25 degrees at the bottom.',
       still: false,
-      test: (s) => s.rest < 150,
+      test: (s) => s.rest < 155,
     },
   ],
 });

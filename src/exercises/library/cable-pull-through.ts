@@ -45,7 +45,7 @@ export default defineExercise({
       cue: 'Push your hips all the way through. Stand tall.',
       why: 'Listed fault: not pushing the hips through. Each rep ends with the body upright; your hips opened to less than 168 degrees.',
       still: false,
-      test: (s) => (s.m['hip']?.max ?? 180) < 168,
+      test: (s) => s.rest < 168,
     },
     {
       id: 'knees-locked',
