@@ -5,6 +5,7 @@ export default defineExercise({
   order: 10,
   name: 'Squat',
   aliases: ['bodyweight squat', 'air squat', 'back squat', 'goblet squat', 'front squat'],
+  equipment: [[]],
   kind: 'reps',
   views: ['side', 'front'],
   camera: 'Phone at hip height, 2 to 3 metres away. Side-on checks depth and chest; facing the camera checks the knees.',
@@ -39,6 +40,7 @@ export default defineExercise({
   enter: 140,
   exit: 155,
   effort: 'back',
+  phases: { out: 'Going down', back: 'Standing up' },
   minLoweringMs: 0, // the squat has its own tempo rule below
   metrics: (f) => ({
     knee: pick(f, f.knee),

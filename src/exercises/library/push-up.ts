@@ -5,6 +5,7 @@ export default defineExercise({
   order: 20,
   name: 'Push-up',
   aliases: ['pushup', 'press-up', 'press up'],
+  equipment: [[]],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone on the floor or low, side-on, 2 to 3 metres away, whole body from head to feet in frame.',
@@ -31,6 +32,7 @@ export default defineExercise({
   enter: 140,
   exit: 150,
   effort: 'back',
+  phases: { out: 'Lowering', back: 'Pushing up' },
   minLoweringMs: 600,
   metrics: (f) => ({ elbow: f.elbow[f.near], hipSag: f.hipSag }),
   checks: [

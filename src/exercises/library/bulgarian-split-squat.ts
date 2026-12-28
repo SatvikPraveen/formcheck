@@ -5,6 +5,7 @@ export default defineExercise({
   order: 35,
   name: 'Bulgarian split squat',
   aliases: ['rear foot elevated split squat', 'rfess', 'bulgarian squat'],
+  equipment: [['bench']],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at hip height, side-on, 3 metres away, both legs and the bench in frame.',
@@ -38,6 +39,7 @@ export default defineExercise({
   enter: 45,
   exit: 55,
   effort: 'back',
+  phases: { out: 'Lowering', back: 'Pushing up' },
   minLoweringMs: 700,
   metrics: (f) => ({ frontThigh: Math.min(f.thigh.left, f.thigh.right), torsoLean: f.torsoLean, kneePastToe: f.kneePastToe }),
   checks: [

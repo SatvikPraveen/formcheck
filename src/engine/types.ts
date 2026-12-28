@@ -1,4 +1,5 @@
 import type { Features, View } from '../pose/features';
+import type { Kit } from '../exercises/equipment';
 import type { Joint } from '../pose/landmarks';
 
 export type Metrics = Record<string, number>;
@@ -53,6 +54,8 @@ interface ExerciseBase {
   order: number;
   /** Other names people type for it. */
   aliases: readonly string[];
+  /** The ways it can be done: each entry lists every piece of equipment that way needs; [] = none at all. */
+  equipment: readonly Kit[];
   /** Views the rules were written for. The first is the recommended one. 'oblique' = a diagonal camera is fine. */
   views: readonly View[];
   /** Where to put the camera. */
@@ -90,6 +93,8 @@ export interface RepExercise extends ExerciseBase {
   exit: number;
   /** Which half of the rep is the hard one: 'out' = leaving rest, 'back' = returning. Exhale on it. */
   effort: 'out' | 'back';
+  /** What the body is doing in each half of the rep, as shown beside the breathing direction: "Lowering", "Pressing up". */
+  phases: { out: string; back: string };
   /** Lowering faster than this is flagged, in ms. Zero when the exercise has its own tempo rule. */
   minLoweringMs: number;
 }

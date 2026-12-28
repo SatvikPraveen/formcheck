@@ -1,0 +1,80 @@
+import { defineExercise } from '../define';
+
+export default defineExercise({
+  id: 'step-up',
+  order: 37,
+  name: 'Step-up',
+  aliases: ['step ups', 'bench step-up', 'box step-up', 'dumbbell step-up'],
+  equipment: [['bench']],
+  kind: 'reps',
+  views: ['side'],
+  camera: 'Phone at hip height, side-on, 2 to 3 metres away, whole body and the bench in frame.',
+  picture: 'The start: one foot on the bench, the other on the floor, taken from the side.',
+  howTo: [
+    'Choose a bench or step that puts your thigh parallel to the floor when your foot is on it.',
+    'Dumbbells at your sides if you use them. Place one foot up on the bench.',
+    'Stand up by straightening that knee and hip, with as little push from the floor leg as you can.',
+    'Bring the other foot up beside it, then lower it back to the floor, keeping the first foot on the bench.',
+    'Do all the reps on one leg before switching.',
+  ],
+  breathing: 'Breathe out as you step up; breathe in as you lower back down.',
+  sources: [
+    {
+      id: 'sussex',
+      citation: 'University of Sussex Sport. Step Ups (teaching points and faults to look out for).',
+      url: 'https://www.sussex.ac.uk/sport/documents/7-step-ups.pdf',
+    },
+  ],
+  sourceNotes: { sussex: 'The how-to steps above are its teaching points.' },
+  cannotSee: [
+    'The knee not following the line of the toes: that needs a camera facing you.',
+    'How much the floor leg pushes off.',
+  ],
+  required: ['shoulder', 'hip', 'knee', 'ankle'],
+  bothSides: true,
+  // The working leg is the more bent one: about 90 degrees with the foot on the bench, straight at the top.
+  signal: (f) => Math.min(f.knee.left, f.knee.right),
+  rest: 'low',
+  enter: 140,
+  exit: 125,
+  effort: 'out',
+  phases: { out: 'Stepping up', back: 'Lowering down' },
+  minLoweringMs: 600,
+  metrics: (f) => ({
+    knee: Math.min(f.knee.left, f.knee.right),
+    floorKnee: Math.max(f.knee.left, f.knee.right),
+    benchThigh: Math.min(f.thigh.left, f.thigh.right),
+    torsoLean: f.torsoLean,
+  }),
+  checks: [
+    {
+      id: 'lean',
+      source: 'sussex',
+      cue: 'Stay upright. Do not fold forward as you step.',
+      why: 'Listed fault: excessive lean forwards, the back almost parallel to the floor. Your torso leaned more than 45 degrees from upright.',
+      test: (s) => (s.m['torsoLean']?.max ?? 0) > 45,
+    },
+    {
+      id: 'floor-leg',
+      source: 'sussex',
+      cue: 'Start with the floor leg straight.',
+      why: 'Listed fault: opposite leg not straight. Your floor leg was bent more than 25 degrees before the step, which lets it push you up.',
+      still: false,
+      test: (s) => (s.start['floorKnee'] ?? 180) < 155,
+    },
+    {
+      id: 'step-height',
+      source: 'sussex',
+      cue: 'The step is too high. Use a lower one.',
+      why: 'The right height puts the thigh parallel to the floor with the foot on the step. Your knee started more than 20 degrees above your hip.',
+      still: false,
+      test: (s) => (s.start['benchThigh'] ?? 0) < -20,
+    },
+    {
+      id: 'finish',
+      cue: 'Stand all the way up on the bench.',
+      why: 'The working knee did not straighten past 160 degrees at the top.',
+      test: (s) => (s.m['knee']?.max ?? 180) < 160,
+    },
+  ],
+});

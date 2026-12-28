@@ -5,6 +5,7 @@ export default defineExercise({
   order: 100,
   name: 'Hip bridge',
   aliases: ['glute bridge', 'barbell hip bridge', 'hip raise', 'bridge'],
+  equipment: [[]],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone on the floor or low, side-on, 2 to 3 metres away, shoulders to feet in frame.',
@@ -42,6 +43,7 @@ export default defineExercise({
   enter: 155,
   exit: 145,
   effort: 'out',
+  phases: { out: 'Pushing the hips up', back: 'Lowering' },
   minLoweringMs: 500,
   metrics: (f) => ({ hip: f.hip[f.near], hipLine: f.hipBelowShoulderKnee }),
   checks: [

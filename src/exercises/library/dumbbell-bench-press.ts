@@ -5,6 +5,7 @@ export default defineExercise({
   order: 82,
   name: 'Dumbbell bench press',
   aliases: ['db bench press', 'dumbbell chest press', 'dumbbell press lying'],
+  equipment: [['dumbbells', 'bench']],
   kind: 'reps',
   views: ['oblique', 'front', 'side'],
   camera:
@@ -39,6 +40,7 @@ export default defineExercise({
   enter: 140,
   exit: 150,
   effort: 'back',
+  phases: { out: 'Lowering the dumbbells', back: 'Pressing up' },
   minLoweringMs: 700,
   metrics: (f) => ({
     elbow: (f.elbow.left + f.elbow.right) / 2,

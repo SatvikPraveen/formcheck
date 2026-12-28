@@ -5,6 +5,7 @@ export default defineExercise({
   order: 110,
   name: 'Dips',
   aliases: ['triceps dips', 'parallel bar dips', 'assisted dips', 'chest dips', 'dip'],
+  equipment: [['dip-station']],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at chest height, side-on, 2 to 3 metres away, head to knees in frame.',
@@ -33,6 +34,7 @@ export default defineExercise({
   enter: 140,
   exit: 150,
   effort: 'back',
+  phases: { out: 'Lowering', back: 'Pushing up' },
   minLoweringMs: 600,
   metrics: (f) => ({ elbow: f.elbow[f.near], upperArm: f.upperArm[f.near], hip: f.hip[f.near] }),
   checks: [

@@ -9,7 +9,7 @@ folder.
    must equal the `id`.
 2. Fill it in. Read the source before you cite it, and quote what it says in
    the `why` of each check.
-3. Add a `describe` block to `tests/unit/engine.test.ts` that plays a clean
+3. Add a `describe` block to `tests/unit/engine.test.ts` or `tests/unit/gym.test.ts` that plays a clean
    rep and one rep per fault through a `Session` (see the deadlift block).
 4. `npm test`. The contract test (`tests/unit/contract.test.ts`) checks the
    new file automatically.
@@ -25,6 +25,7 @@ export default defineExercise({
   order: 90,                     // position in the list
   name: 'Goblet squat',
   aliases: ['kettlebell squat'], // other names people type
+  equipment: [['dumbbells']],    // ways to do it; each lists every piece needed. [[]] = none. Names: src/exercises/equipment.ts
   kind: 'reps',                  // or 'hold' (then omit signal..minLoweringMs)
   views: ['side', 'front'],      // views the rules were written for; add 'oblique' if a diagonal camera works
   camera: 'Where to put the phone.',
@@ -41,7 +42,8 @@ export default defineExercise({
   rest: 'high',                  // the angle is large at rest (standing) and small at the far point
   enter: 140,                    // a rep starts when the angle crosses this, leaving rest
   exit: 155,                     // and ends when it crosses this, coming back
-  effort: 'back',                // the hard half: 'out' (leaving rest) or 'back'. Exhale on it.
+  effort: 'back',                // the lifting half: 'out' (leaving rest) or 'back'. The app prompts breathing out on it.
+  phases: { out: 'Going down', back: 'Standing up' }, // what the body does in each half, shown beside the breathing direction
   minLoweringMs: 700,            // 0 turns the generic tempo check off
 
   // Numbers the checks read. Each is tracked over the rep as { min, max }.
@@ -77,7 +79,8 @@ Metrics are built from `Features` (`src/pose/features.ts`): joint angles
 (`knee`, `hip`, `elbow`, `shoulder`), `torsoLean` and `torsoLeanSigned`,
 `shin`, `thigh`, `hipSag`, `kneeOverAnkle`, `elbowOverShoulder`,
 `wristAheadOfLeg`, `shoulderAheadOfWrist`, `kneePastToe`, `forearmLean`,
-`hipBelowShoulderKnee`, `gripWidth`. If a rule needs a
+`hipBelowShoulderKnee`, `gripWidth`, `upperArm`, `wristAboveShoulder`,
+`noseAboveWrist`, `stance`, `yaw`. If a rule needs a
 measurement that is not there, add it to `computeFeatures` with a unit test.
 
 ## Rules for rules
@@ -90,3 +93,8 @@ measurement that is not there, add it to `computeFeatures` with a unit test.
   important fault of the lift is invisible to a pose model (a rounded back in
   a deadlift), it goes first.
 - **Order is priority.** Only the first fault of a rep is spoken.
+- **`s.m` covers the rep, not the rest position.** Metrics are tracked from
+  the moment the signal crosses `enter` until it crosses `exit`. A rule about
+  the rest end of the movement (arms straight between pulls, standing tall
+  between hinges) reads `s.rest` or `s.start`, not `s.m`. Leave room between
+  `exit` and the rule's threshold, or a rep that falls short is never counted.

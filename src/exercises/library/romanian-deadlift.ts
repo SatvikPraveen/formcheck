@@ -5,6 +5,7 @@ export default defineExercise({
   order: 75,
   name: 'Romanian deadlift',
   aliases: ['rdl', 'stiff leg deadlift', 'dumbbell romanian deadlift', 'barbell romanian deadlift'],
+  equipment: [['dumbbells'], ['smith'], ['barbell']],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at hip height, side-on, 3 metres away, whole body in frame. Each rep starts and ends standing.',
@@ -42,6 +43,7 @@ export default defineExercise({
   enter: 150,
   exit: 162,
   effort: 'back',
+  phases: { out: 'Hinging down', back: 'Standing up' },
   minLoweringMs: 700,
   metrics: (f) => ({ hip: f.hip[f.near], knee: f.knee[f.near], barOffLeg: f.wristAheadOfLeg }),
   checks: [

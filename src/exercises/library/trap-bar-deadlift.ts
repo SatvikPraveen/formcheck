@@ -6,6 +6,7 @@ export default defineExercise({
   order: 72,
   name: 'Trap bar deadlift',
   aliases: ['hex bar deadlift', 'hexagonal bar deadlift', 'trap bar'],
+  equipment: [['trap-bar']],
   kind: 'reps',
   views: ['side'],
   camera: 'Phone at hip height, side-on, 3 metres away, feet and bar in frame. Each rep starts and ends with the bar down.',
@@ -38,6 +39,7 @@ export default defineExercise({
   enter: 100,
   exit: 85,
   effort: 'out',
+  phases: { out: 'Lifting', back: 'Lowering' },
   minLoweringMs: 600,
   metrics: floorPullMetrics,
   checks: [
