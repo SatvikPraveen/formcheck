@@ -14,7 +14,8 @@ sent anywhere.** The pose model and its runtime are served from the app's own
 origin, and the app makes no connection to any other. See
 [Privacy](#privacy) for how that is enforced and how to check it.
 
-Live: **https://satvikpraveen.github.io/formcheck/** (open it on your phone; the camera works there because the page is served over HTTPS).
+The link at the top of this repository opens the live app. Open it on your phone; the camera works
+there because the page is served over HTTPS.
 
 <p align="center">
   <img src="docs/screenshots/app.png" alt="Three FormCheck screens on a phone: the list of exercises, the squat page with its steps and breathing direction, and My gym with a tick box for each piece of equipment" width="720" />
